@@ -1,28 +1,57 @@
-# Quest VR Games
+# iPad Games
 
-Original, family-friendly browser VR games for the Meta Quest 2. Each game is one self-contained HTML file
-using WebXR and plain WebGL, so it runs in Meta Quest Browser with no install and works offline once cached.
+Touch versions of the games in [quest-vr-games](https://github.com/anhoward87-arch/quest-vr-games). The headset versions stay in
+that repository; nothing here changes them.
 
-| File | Game | Status |
+| File | Game | How it plays by touch |
 |---|---|---|
-| `index.html` | Launcher | New (the old ChatGPT-hosted launcher's source wasn't recoverable) |
-| `chop-shop.html` | Chop Shop VR, rhythm food-chopping | Recovered from the original build |
-| `australind.html` | Australind Adventures VR, creature care on the estuary | New VR version of the iPad game (iPad build stays in `australind-adventures`) |
-| `duel.html` | Sword Trial VR | Rebuilt from scratch (12 levels, 10 swords, red hit flash, no blood) |
-| `race.html` | Coastline Circuit cockpit racer | Rebuilt from scratch (two-hand wheel, power-ups, 5 rivals, time trial) |
-| `twill.html` | Twill and the Tumbledown Town, creature-trick adventure | New original game (hub, 4 worlds, 5 tricks, 4 bosses, 24 mice, 12 keepsakes; no violence) |
+| `index.html` | Launcher | Tap a picture |
+| `twill.html` | Twill and the Tumbledown Town | Left thumb walks, drag to look, a button for each mitten, Paw buttons appear beside a creature |
+| `australind.html` | Australind Adventures | Left thumb walks, drag to look, tap a creature to pat it, buttons for snacks and the ball |
+| `race.html` | Coastline Circuit | Thumb steering wheel, Go, Brake, Power, optional Auto go, driver's seat or outside view |
+| `duel.html` | Sword Trial | Swipe to swing, hold Block, dodge buttons, tap the menu board |
+| `chop-shop.html` | Chop Shop | Tap a lane or swipe through the food |
+| `touch.js` | Shared touch layer | On-screen controls, sound wake-up, page zoom and scroll blocking, automatic picture sharpness |
 
-## Old ChatGPT versions
+All five work in landscape and portrait, and a keyboard still works if one is attached. Characters, art and music are original.
 
-The earlier Sword Trial and racing builds were never recovered; both were rebuilt from scratch in Dec 2026.
+## Running it
 
-## Running it on the Quest
+The pages need to be served from a web address; opening the files straight from the Files app won't load `touch.js`.
+For a quick local look on a computer: `python3 -m http.server 8000` in this folder, then open `http://localhost:8000/`.
+The mouse works as one finger.
 
-WebXR only starts on a secure page (HTTPS, or `localhost` on the headset). A plain `http://192.168.x.x`
-address is why **Enter VR** shows greyed out. It is hosted with GitHub Pages from the `main` branch.
+On the iPad, Share > Add to Home Screen gives a full-screen icon without Safari's bars. A game keeps its progress separately
+in Safari and in the Home Screen version.
 
-Local desktop test: `python3 -m http.server 8000` in this folder, then open `http://localhost:8000/`.
+## Carrying a fix between the two repositories
 
-## Rendering quality
+This repository was started from the history of `quest-vr-games`, and each game keeps the same file name and the same game code,
+headset code included. The iPad parts are `touch.js`, the block marked `iPad controls` near the end of each game, and small
+edits marked `iPad` where the game reads input or places its menu. So git can move a fix either way.
 
-See `docs/rendering.md` for the settings that control sharpness on the headset.
+From the headset games to here:
+
+```
+git remote add vr https://github.com/anhoward87-arch/quest-vr-games   # once
+git fetch vr
+git cherry-pick <commit>          # one fix
+git merge vr/main                 # or everything new
+```
+
+From here to the headset games, do the same in a copy of `quest-vr-games`, with this repository as the remote. Pick only commits
+that change game rules or art, not the touch controls. The code lines are long, so if both sides changed the same line git will
+stop and ask which to keep. `index.html` and `README.md` differ on purpose, so keep this repository's copy of those two.
+`docs/rendering.md` is about the headset and is kept only so merges stay simple.
+
+## Differences from the headset versions
+
+- Settings that only concern controllers or headset comfort are left out.
+- Sword Trial: the practice dummy can be reached on screen, and the shield is held lower while blocking so you can see past it.
+- Twill: a hairline gap between a floor and a lift in The Great Clockworks could stop you at 60 frames a second, so walking now
+  steps over cracks up to 8 cm. The headset version still has the gap.
+
+## Testing so far
+
+Checked by playing each game through simulated fingers at iPad size in both orientations, with real WebGL drawing.
+Not yet tried in Safari or on a real iPad.

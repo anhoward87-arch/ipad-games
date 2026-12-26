@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Coastline Circuit VR</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">
+<title>Coastline Circuit</title>
 <style>
 :root{color-scheme:dark;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
 html,body{margin:0;height:100%;overflow:hidden;background:#1c2630;color:#f6f2ea}
@@ -36,6 +38,11 @@ details ul{margin:8px 0 0;padding-left:20px;line-height:1.5}
 #toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);padding:10px 18px;border-radius:14px;background:rgba(20,28,40,.9);font-weight:700;font-size:18px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90vw;text-align:center}
 #toast.show{opacity:1}
 #help{position:fixed;top:12px;left:12px;font-size:13px;line-height:1.45;background:rgba(20,28,40,.72);padding:8px 12px;border-radius:12px;max-width:340px;pointer-events:none}
+/* iPad: no page scroll, zoom, text selection or long-press menus; the VR button has no use here */
+html,body{position:fixed;inset:0;width:100%;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+button,a,summary{touch-action:manipulation}.card{touch-action:pan-y;max-height:calc(100dvh - 32px);overflow:auto;-webkit-overflow-scrolling:touch}
+#enterVR,#help,#hud,#pad,#pads{display:none!important}#xrMsg:empty{display:none}
+#toast{top:calc(16px + env(safe-area-inset-top))!important}
 </style>
 </head>
 <body>
@@ -43,20 +50,20 @@ details ul{margin:8px 0 0;padding-left:20px;line-height:1.5}
 <div id="panel">
   <div class="card">
     <h1>Coastline Circuit</h1>
-    <p>Sit in the driver's seat and race round a seaside track with ocean, dunes, gum trees and a lighthouse. Hold your controllers like a steering wheel, grab power-up boxes, and race five rival drivers. Nobody crashes: cars just bounce softly off barriers and each other.</p>
+    <p>Sit in the driver's seat and race round a seaside track with ocean, dunes, gum trees and a lighthouse. Turn the wheel with your thumb, grab power-up boxes, and race five rival drivers. Nobody crashes: cars just bounce softly off barriers and each other.</p>
     <div class="btns">
       <button id="enterVR" disabled>Enter VR</button>
-      <button id="playFlat">Play on screen</button>
+      <button id="playFlat">Play</button>
     </div>
     <p id="xrMsg">Building the track...</p>
     <details>
       <summary>How to play</summary>
       <ul>
-        <li><b>Steering wheel:</b> sit down and hold both controllers in front of you as if they were on a steering wheel, at "9 and 3". Turn them together like a real wheel. At the start you'll be asked to hold them level and pull a trigger, so the wheel knows where straight ahead is.</li>
-        <li><b>Go and stop:</b> right trigger to go faster, left trigger to brake. Hold the left trigger when stopped to reverse.</li>
-        <li><b>Power-ups:</b> drive through the glowing boxes. Press <b>A</b> or <b>X</b> to use what you got. Boost gives a burst of speed, Bubble Shield bounces other cars away, Slipstream Magnet pulls you towards the car ahead, and Sea Mist leaves a cloud that slows cars behind you.</li>
-        <li><b>Buttons:</b> B or Y pauses. Click a thumbstick to re-centre your seat. In Settings you can switch to one-controller tilt steering, quicker steering, braking help and steering help for younger drivers.</li>
-        <li><b>On screen:</b> arrow keys or W A S D to drive, Space to use a power-up, drag the mouse to look around, C to swap to an outside view, Esc for the menu. On a touch screen use the buttons.</li>
+        <li><b>Steer:</b> put your left thumb on the wheel and slide it left or right. Let go and it straightens up.</li>
+        <li><b>Go and stop:</b> hold Go. Hold Brake to slow down, and to reverse once you've stopped. Tap Auto go to keep the pedal down for you.</li>
+        <li><b>Power-ups:</b> drive through the glowing boxes, then tap Power. Boost gives a burst of speed, Bubble Shield bounces other cars away, Slipstream Magnet pulls you towards the car ahead, and Sea Mist leaves a cloud that slows cars behind you.</li>
+        <li><b>View:</b> the eye button swaps between the driver's seat and an outside view. Drag the screen to look around.</li>
+        <li><b>Help for younger drivers:</b> Settings has steering help, braking help and automatic power-ups.</li>
       </ul>
     </details>
     <div class="foot"><a href="index.html">&larr; Back to games</a><button class="link" id="resetSave">Reset best times</button></div>
@@ -69,6 +76,7 @@ details ul{margin:8px 0 0;padding-left:20px;line-height:1.5}
 </div>
 <div id="help" hidden>Up / W go &middot; Down / S brake &middot; Left Right / A D steer &middot; Space power-up &middot; drag to look &middot; C outside view &middot; Esc menu</div>
 <div id="toast"></div>
+<script src="touch.js"></script>
 <script>
 'use strict';
 // the world is built after the start panel has been drawn, so the page never looks frozen
@@ -882,7 +890,7 @@ function drawBanner(lines,col){const key=lines.length?lines.join('|')+col:'';if(
 let AC=null,master=null,noiseBuf=null,eng=null;
 function audioOn(){try{if(!AC){const Ctor=window.AudioContext||window.webkitAudioContext;if(!Ctor)return;AC=new Ctor();master=AC.createGain();master.gain.value=.7*save.vol;master.connect(AC.destination);
     noiseBuf=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;startEngine();}
-  if(AC.state==='suspended')AC.resume();}catch(e){}}
+  if(AC.state!=='running')AC.resume();}catch(e){}}
 function setVol(){if(master)master.gain.value=.7*save.vol;}
 function dest(pan){if(pan&&AC.createStereoPanner){const p=AC.createStereoPanner();p.pan.value=clamp(pan,-1,1);p.connect(master);return p;}return master;}
 function tone(f,dur,o={}){if(!AC)return;const t=AC.currentTime+(o.delay||0),os=AC.createOscillator(),g=AC.createGain();
@@ -953,7 +961,7 @@ const P_SMOKE={life:1.4,size:.35,grow:3,cols:[[.82,.82,.84,.22],[.7,.7,.72,.2]],
 const P_POP={life:.6,size:.12,grow:.2,cols:[[1,.85,.3,.9],[.5,.9,1,.9],[1,1,1,.9]],grav:4,drag:1,speed:4};
 // ===================================================================== save
 const SAVE_KEY='coastlineCircuit.v1';
-let save={mode:'race',diff:0,colour:0,steer:'wheel',lock:450,brakeHelp:1,steerHelp:true,autoItem:false,vignette:true,mirrors:true,vol:1,
+let save={mode:'race',diff:0,colour:0,steer:'wheel',lock:450,brakeHelp:1,steerHelp:true,autoItem:false,autoGo:false,vignette:true,mirrors:true,vol:1,
   bestRace:[0,0,0],bestPos:[0,0,0],bestLap:0,ttBest:0,ghost:'',wins:0,podiums:0,races:0};
 const DIFFS=[{name:'Easy',k:.84},{name:'Medium',k:.92},{name:'Hard',k:.985}];
 function loadSave(){try{const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');if(s&&typeof s==='object'){for(const k of Object.keys(save))if(s[k]!==undefined&&typeof s[k]===typeof save[k]&&Array.isArray(s[k])===Array.isArray(save[k]))save[k]=s[k];}}catch(e){}
@@ -1098,7 +1106,7 @@ function rollItem(c){if(save.mode==='tt')return Math.random()<.6?'time':'boost';
   for(const k in w){r-=w[k];if(r<=0)return k;}return'boost';}
 function pickups(dt){for(const b of boxes){if(!b.on){b.t-=dt;if(b.t<=0)b.on=true;continue;}
   for(const c of allCars()){const dx=c.x-b.x,dz=c.z-b.z;if(dx*dx+dz*dz<1.75*1.75){b.on=false;b.t=3.5;emit([b.x,b.y,b.z],14,P_POP);
-      if(!c.item){c.item=rollItem(c);c.itemT=0;if(c.isPlayer){stats.pickups++;SFX.pickup();hapticAll(.4,50);if(c.item==='time')useItem(c);else toast(ITEMS[c.item].name+(save.autoItem?'!':mode==='xr'?'! Press A or X':'! Press Space'));}}break;}}}}
+      if(!c.item){c.item=rollItem(c);c.itemT=0;if(c.isPlayer){stats.pickups++;SFX.pickup();hapticAll(.4,50);if(c.item==='time')useItem(c);else toast(ITEMS[c.item].name+(save.autoItem?'!':'! Tap Power'));}}break;}}}}
 function useItem(c){const it=c.item;if(!it)return false;c.item=null;stats.used[it]=(stats.used[it]||0)+1;
   if(it==='boost'){c.boostT=2.6;if(c.isPlayer){SFX.boost();hapticAll(.5,200);}}
   else if(it==='shield'){c.shieldT=8;if(c.isPlayer)SFX.shield();}
@@ -1196,16 +1204,16 @@ function drawBoard(){const c=bctx;board.buttons=[];c.clearRect(0,0,1024,512);rr(
     row(234,'Car colour');PLAYER_COLOURS.forEach((p,k)=>btn('col:'+k,190+k*100,234,88,48,'',{sel:save.colour===k,fill:p[1]}));
     const d=save.diff;c.fillStyle='#c9cdda';c.font=`500 18px ${FONT}`;c.textAlign='left';
     c.fillText(save.mode==='race'?`Best on ${DIFFS[d].name}: ${save.bestPos[d]?ord(save.bestPos[d])+' place, '+fmtT(save.bestRace[d]):'no race yet'}   Wins ${save.wins}   Podiums ${save.podiums}`:`Best lap: ${save.ttBest?fmtT(save.ttBest):'none yet'}${save.ghost?'  (ghost saved)':''}`,36,320);
-    c.fillText(`Steering: ${save.steer==='wheel'?'two-hand wheel':'one-controller tilt'}, ${save.lock===450?'realistic':'quick'}. Braking help: ${['off','light','strong'][save.brakeHelp]}.`,36,348);
+    c.fillText(`Steering help: ${save.steerHelp?'on':'off'}. Braking help: ${['off','light','strong'][save.brakeHelp]}. Auto go: ${save.autoGo?'on':'off'}.`,36,348);
     btn('start',36,380,420,100,'START',{fill:board.hover==='start'?'#3fcf7a':'#2fae62',size:44});
-    btn('settings',476,380,250,46,'Settings',{size:22});btn('recentre',476,434,250,46,'Re-centre seat',{size:21});btn('exit',740,380,248,100,xr?'Exit VR':'Quit',{size:26});}
+    btn('settings',476,380,250,46,'Settings',{size:22});btn('view',476,434,250,46,chaseWanted?'View: outside':'View: driver\u2019s seat',{size:21});btn('exit',740,380,248,100,xr?'Exit VR':'Quit',{size:26});}
   else if(pg==='pause'){c.fillStyle='#ffd166';c.font=`800 52px ${FONT}`;c.textAlign='center';c.fillText('Paused',512,90);
     btn('resume',312,120,400,74,'Keep racing',{fill:board.hover==='resume'?'#3fcf7a':'#2fae62',size:32});btn('restart',312,206,400,60,'Start again');
-    btn('menu',312,276,400,60,'Main menu');btn('settings',312,346,195,56,'Settings',{size:22});btn('recentre',517,346,195,56,'Re-centre',{size:22});
+    btn('menu',312,276,400,60,'Main menu');btn('settings',312,346,195,56,'Settings',{size:22});btn('view',517,346,195,56,chaseWanted?'View: outside':'View: driver',{size:20});
     if(xr&&save.steer==='wheel')btn('calib',312,412,400,56,'Set the wheel straight again',{size:21});}
   else if(pg==='settings'){c.fillStyle='#ffd166';c.font=`800 38px ${FONT}`;c.textAlign='left';c.fillText('Settings',36,56);
-    const rows=[['Steering','steer',[['wheel','Two hands'],['tilt','Tilt one']]],['Wheel turns','lock',[[450,'Realistic'],[180,'Quick']]],['Braking help','brakeHelp',[[0,'Off'],[1,'Light'],[2,'Strong']]],
-      ['Steering help','steerHelp',[[true,'On'],[false,'Off']]],['Power-ups','autoItem',[[false,'Press A/X'],[true,'Automatic']]],['Comfort edges','vignette',[[true,'On'],[false,'Off']]],
+    const rows=[['Auto go','autoGo',[[true,'On'],[false,'Off']]],['Braking help','brakeHelp',[[0,'Off'],[1,'Light'],[2,'Strong']]],
+      ['Steering help','steerHelp',[[true,'On'],[false,'Off']]],['Power-ups','autoItem',[[false,'Tap Power'],[true,'Automatic']]],
       ['Mirrors','mirrors',[[true,'On'],[false,'Off']]],['Sound','vol',[[1,'Loud'],[.6,'Normal'],[.3,'Quiet']]]];
     rows.forEach(([lab,key,opts],k)=>{const y=70+k*48;c.textAlign='left';c.fillStyle='#e6e8f0';c.font=`600 21px ${FONT}`;c.fillText(lab,40,y+30);
       opts.forEach(([v,t],j)=>btn('set:'+key+':'+j,300+j*170,y+3,160,40,t,{sel:save[key]===v,size:20}));});
@@ -1224,7 +1232,7 @@ function boardAct(id){if(!id)return;SFX.click();
   if(id.startsWith('mode:')){save.mode=id.slice(5);writeSave();toGrid();}
   else if(id.startsWith('diff:')){save.diff=+id.slice(5);writeSave();}
   else if(id.startsWith('col:')){const k=+id.slice(4);if(k!==save.colour){save.colour=k;writeSave();buildPlayerMeshes();}}
-  else if(id.startsWith('set:')){const[,key,j]=id.split(':');const opts={steer:['wheel','tilt'],lock:[450,180],brakeHelp:[0,1,2],steerHelp:[true,false],autoItem:[false,true],vignette:[true,false],mirrors:[true,false],vol:[1,.6,.3]}[key];
+  else if(id.startsWith('set:')){const[,key,j]=id.split(':');const opts={steer:['wheel','tilt'],lock:[450,180],brakeHelp:[0,1,2],steerHelp:[true,false],autoItem:[false,true],autoGo:[true,false],vignette:[true,false],mirrors:[true,false],vol:[1,.6,.3]}[key];
     save[key]=opts[+j];if(key==='vol')setVol();if(key==='steer'||key==='lock')calib.done=false;writeSave();}
   else if(id==='start'){if(mode==='xr'&&!calib.done){board.page='calib';calib.msg='';calib.from='start';}else startRace();}
   else if(id==='settings'){if(board.page==='pause'||board.page==='main')board.from=board.page;board.page='settings';}
@@ -1234,6 +1242,7 @@ function boardAct(id){if(!id)return;SFX.click();
   else if(id==='resume')resumeGame();
   else if(id==='restart'){if(mode==='xr'&&!calib.done){board.page='calib';calib.from='start';}else startRace();}
   else if(id==='menu'){toGrid();}
+  else if(id==='view')chaseWanted=!chaseWanted;
   else if(id==='recentre'){recentre();toast('Seat re-centred');}
   else if(id==='calib'){board.page='calib';calib.msg='';calib.from='pause';}
   else if(id==='skipCalib'){calib.done=true;if(calib.from==='pause')board.page='pause';else startRace();}
@@ -1256,7 +1265,7 @@ function drawScreen(force){const st=standings(),pos=st.indexOf(player)+1,n=st.le
   c.fillStyle='#e6e8f0';c.font=`700 34px ${FONT}`;c.fillText(fmtT(cur),18,198);c.font=`600 20px ${FONT}`;c.fillStyle='#9aa3bf';c.fillText('Best lap '+fmtT(save.bestLap),18,236);
   c.textAlign='center';c.fillStyle='#ffd166';c.font=`900 92px ${FONT}`;c.fillText(player.rev?'R':String(player.gear),300,112);c.font=`700 18px ${FONT}`;c.fillStyle='#9aa3bf';c.fillText('GEAR',300,140);
   rr(c,372,14,126,166,16);c.fillStyle='#121a24';c.fill();
-  if(player.item){itemIcon(c,player.item,435,86,90);c.fillStyle='#ffffff';c.font=`800 17px ${FONT}`;c.fillText(ITEMS[player.item].name,435,160);c.fillStyle='#9aa3bf';c.font=`600 15px ${FONT}`;c.fillText(save.autoItem?'auto':'press A / X',435,200);}
+  if(player.item){itemIcon(c,player.item,435,86,90);c.fillStyle='#ffffff';c.font=`800 17px ${FONT}`;c.fillText(ITEMS[player.item].name,435,160);c.fillStyle='#9aa3bf';c.font=`600 15px ${FONT}`;c.fillText(save.autoItem?'auto':'tap Power',435,200);}
   else{c.fillStyle='#55606e';c.font=`700 17px ${FONT}`;c.fillText('no power-up',435,100);}
   const fx=player.boostT>0?['BOOST','#ff9f1c']:player.shieldT>0?['SHIELD','#5fd0ff']:player.slowT>0?['MIST','#c8f0ea']:null;if(fx){c.fillStyle=fx[1];c.font=`900 30px ${FONT}`;c.fillText(fx[0],300,200);}
   texUpdate(scrTex,SCR_CV);}
@@ -1366,7 +1375,7 @@ function renderScene(P,Vw,cam,fw,o){o=o||{};stats.eyesRendered+=o.mirror?0:1;
   for(const c of allCars()){if(c.shieldT<=0)continue;if(c.isPlayer&&o.mirror)continue;const f=clamp(c.shieldT/.8,0,1)*(c.shieldT<2?.6+.4*Math.sin(simT*14):1);m4.trs(TMP3,c.x,c.y,c.z,c.yaw,0,0);IDB.set(TMP3,0);gl.uniformMatrix4fv(LIT.u.uB,false,IDB);
     gl.uniform1f(LIT.u.uAlpha,(c.isPlayer?.1:.22)*f);drawMesh(shieldMesh);}gl.uniform1f(LIT.u.uAlpha,1);IDB.set(IDENT,0);
   if(!o.mirror){use(TEX);gl.uniformMatrix4fv(TEX.u.uP,false,P);gl.uniformMatrix4fv(TEX.u.uV,false,Vw);bindMesh(unitQuad);
-    if(boardVisible()){if(board.dirty)drawBoard();gl.bindTexture(gl.TEXTURE_2D,boardTex);gl.uniformMatrix4fv(TEX.u.uM,false,boardM);gl.drawArrays(gl.TRIANGLES,0,6);stats.draws++;}
+    if(boardVisible()){if(board.dirty)drawBoard();if(mode==='flat')gl.disable(gl.DEPTH_TEST);gl.bindTexture(gl.TEXTURE_2D,boardTex);gl.uniformMatrix4fv(TEX.u.uM,false,boardM);gl.drawArrays(gl.TRIANGLES,0,6);gl.enable(gl.DEPTH_TEST);stats.draws++;}
     const bl=bannerLines();drawBanner(bl[0],bl[1]);if(bl[0].length){gl.bindTexture(gl.TEXTURE_2D,bannerTex);gl.uniformMatrix4fv(TEX.u.uM,false,bannerM);gl.drawArrays(gl.TRIANGLES,0,6);stats.draws++;}
     if(o.head&&save.vignette&&mode==='xr'){const s=clamp((Math.abs(player.speed)-14)/40,0,1)*.3+clamp(Math.abs(player.w)*Math.abs(player.speed)*.012,0,.45);
       if(s>.02){gl.disable(gl.DEPTH_TEST);use(VIG);gl.uniformMatrix4fv(VIG.u.uP,false,P);gl.uniformMatrix4fv(VIG.u.uV,false,Vw);gl.uniformMatrix4fv(VIG.u.uM,false,o.head);gl.uniform3fv(VIG.u.uVC,[0,0,0]);gl.uniform1f(VIG.u.uS,s);drawMesh(vigMesh);gl.enable(gl.DEPTH_TEST);stats.vignette=s;}}}
@@ -1389,18 +1398,21 @@ function frameCommon(dt,inp){updRace(dt,inp);poseCars();buildFX(dt);scrT-=dt;if(
 const hudEls={s:document.getElementById('hSpeed'),l:document.getElementById('hLap'),p:document.getElementById('hPos'),i:document.getElementById('hItem')};
 function updHud(){hudEls.s.textContent=Math.round(Math.abs(player.speed)*3.6)+' km/h';const st=standings();
   hudEls.l.textContent=save.mode==='race'?'Lap '+Math.min(RACE_LAPS,Math.max(1,player.lap+1))+'/'+RACE_LAPS:'Lap '+Math.max(1,player.lap+1)+'  best '+fmtT(save.ttBest);
-  hudEls.p.textContent=save.mode==='race'?'Position '+(st.indexOf(player)+1)+'/'+st.length:fmtT(phase==='race'?raceT-player.lapT0-(player.bonus||0):0);
+  hudEls.p.textContent=save.mode==='race'?'Place '+(st.indexOf(player)+1)+'/'+st.length:fmtT(phase==='race'?raceT-player.lapT0-(player.bonus||0):0);
   hudEls.i.textContent=player.item?ITEMS[player.item].name+' (Space)':'No power-up';}
 
 // ===================================================================== flat screen (desktop / iPad)
 const PM=new Float32Array(16),VM=new Float32Array(16),CW=new Float32Array(16),PV=new Float32Array(16),IPV=new Float32Array(16);
-const flat={look:[0,0],drag:null,steer:0,pad:{}};
+const flat={look:[0,0],drag:null,steer:0,pad:{},wheel:null};
 let lastT=0,loopOn=false;
-function resize(){const dpr=Math.min(window.devicePixelRatio||1,2);const w=Math.max(1,Math.round(canvas.clientWidth*dpr)),h=Math.max(1,Math.round(canvas.clientHeight*dpr));
+function resize(){const dpr=IPad.ratio();const w=Math.max(1,Math.round(canvas.clientWidth*dpr)),h=Math.max(1,Math.round(canvas.clientHeight*dpr));
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}}
 function flatInput(dt){const k=(a,b)=>keys.has(a)||keys.has(b),P=flat.pad;const L=k('ArrowLeft','KeyA')||P.left,R=k('ArrowRight','KeyD')||P.right;
-  const tgt=(R?1:0)-(L?1:0);flat.steer=tgt?clamp(flat.steer+tgt*dt*(Math.sign(tgt)!==Math.sign(flat.steer)?5:2.4),-1,1):flat.steer*Math.exp(-dt*7);
-  return{steer:flat.steer*.85,thr:(k('ArrowUp','KeyW')||P.gas)?1:0,brk:(k('ArrowDown','KeyS')||P.brake)?1:0,item:!!flat.itemEdge};}
+  const tgt=(R?1:0)-(L?1:0);if(flat.wheel!==null&&!tgt){const v=flat.wheel,t=Math.sign(v)*Math.pow(Math.abs(v),1.3)/.85;flat.steer=lerp(flat.steer,t,1-Math.exp(-dt*14));}
+  else flat.steer=tgt?clamp(flat.steer+tgt*dt*(Math.sign(tgt)!==Math.sign(flat.steer)?5:2.4),-1,1):flat.steer*Math.exp(-dt*7);
+  return{steer:flat.steer*.85,thr:(k('ArrowUp','KeyW')||P.gas||(save.autoGo&&!P.brake))?1:0,brk:(k('ArrowDown','KeyS')||P.brake)?1:0,item:!!flat.itemEdge};}
+// iPad: the menu board sits square in front of the camera, big enough for fingers in both orientations
+function flatBoard(fovy,asp){const h=Math.tan(fovy/2),d=Math.max(.55/(h*asp*(asp>1?.8:.96)),.275/(h*.7));m4.trs(TMP,0,0,-d,0,0,0,1.1,.55,1);m4.mul(boardM,CW,TMP);}
 function flatFrame(t){if(mode==='xr'){loopOn=false;return;}requestAnimationFrame(flatFrame);
   const dt=lastT?clamp((t-lastT)/1000,0,.05):1/60;lastT=t;resize();stats.flatFrames++;
   let inp=mode==='flat'?flatInput(dt):{steer:0,thr:0,brk:0,item:false};flat.itemEdge=false;if(A_override)inp=A_override(inp,dt);
@@ -1412,10 +1424,11 @@ function flatFrame(t){if(mode==='xr'){loopOn=false;return;}requestAnimationFrame
   else if(camView==='chase'){const fx=-Math.sin(player.yaw),fz=-Math.cos(player.yaw);const cx=player.x-fx*7.5,cz=player.z-fz*7.5;m4.trs(CW,cx,player.y+2.5,cz,player.yaw,-.16,0);fovy=58*PI/180;}
   else{if(!flat.drag){flat.look[0]*=Math.exp(-dt*1.5);flat.look[1]*=Math.exp(-dt*1.5);}m4.trs(TMP,EYE[0],EYE[1],EYE[2],flat.look[0],flat.look[1]-.05,0);m4.mul(CW,carM,TMP);fovy=Math.max(62*PI/180,2*Math.atan(Math.tan(36*PI/180)/asp));}
   if(debugCam){CW.set(debugCam);fovy=debugFov||fovy;}
+  if(mode==='flat'&&boardVisible())flatBoard(fovy,asp);
   m4.invert(VM,CW);m4.perspective(PM,fovy,asp,.08,3000);m4.mul(PV,PM,VM);m4.invert(IPV,PV);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,canvas.width,canvas.height);const fc=LIGHT.fog;gl.clearColor(fc[0],fc[1],fc[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   camP[0]=CW[12];camP[1]=CW[13];camP[2]=CW[14];camR[0]=CW[0];camR[1]=CW[1];camR[2]=CW[2];camU[0]=CW[4];camU[1]=CW[5];camU[2]=CW[6];
-  renderScene(PM,VM,[CW[12],CW[13],CW[14]],[-CW[8],-CW[9],-CW[10]],{});}
+  renderScene(PM,VM,[CW[12],CW[13],CW[14]],[-CW[8],-CW[9],-CW[10]],{});touchPad.frame(t);}
 let chaseWanted=false,debugCam=null,debugFov=0;
 function startLoop(){if(loopOn)return;loopOn=true;lastT=0;requestAnimationFrame(flatFrame);}
 function flatRay(px,py){const r=canvas.getBoundingClientRect(),nx=((px-r.left)/r.width)*2-1,ny=1-((py-r.top)/r.height)*2;
@@ -1532,22 +1545,39 @@ function hideAllUI(){panelEl.hidden=true;hudEl.hidden=true;helpEl.hidden=true;pa
 function showMenu(){if(phase==='race'||phase==='count'||phase==='done')pauseGame();mode='menu';hideAllUI();panelEl.hidden=false;keys.clear();flat.pad={};laser=null;startLoop();}
 function startFlat(){audioOn();mode='flat';hideAllUI();hudEl.hidden=false;helpEl.hidden=false;padShow(!!(window.matchMedia&&window.matchMedia('(pointer: coarse)').matches));camView='cockpit';
   if(!board.page&&(phase==='menu'||phase==='pause'||phase==='result'))board.page=phase==='menu'?'main':phase;board.dirty=true;startLoop();}
+// ---- iPad controls: they feed the same steering, pedal and power-up input as the keyboard
+IPad.audio.watch(()=>AC);IPad.guard(canvas);
+const driving=()=>!boardVisible(),pedal=(id,at,icon,label,color)=>({id,at,icon,label,color,show:driving,press:()=>{flat.pad[id]=true;},release:()=>{flat.pad[id]=false;}});
+function drawWheel(c,p,down,L){const a=flat.steer*.85*1.5,r=p.r;c.save();c.beginPath();c.arc(p.x,p.y,r*1.12,0,TAU);c.fillStyle='rgba(18,22,34,.45)';c.fill();c.translate(p.x,p.y);c.rotate(a);
+  c.lineWidth=r*.2;c.strokeStyle=down?'#8fe3ff':'rgba(255,255,255,.85)';c.beginPath();c.arc(0,0,r*.86,0,TAU);c.stroke();c.lineWidth=r*.15;c.lineCap='round';for(const q of[0,PI,PI/2]){c.beginPath();c.moveTo(Math.cos(q)*r*.2,Math.sin(q)*r*.2);c.lineTo(Math.cos(q)*r*.76,Math.sin(q)*r*.76);c.stroke();}
+  c.fillStyle='#ffd166';c.beginPath();c.arc(0,-r*.86,r*.1,0,TAU);c.fill();c.fillStyle=down?'#8fe3ff':'rgba(255,255,255,.85)';c.beginPath();c.arc(0,0,r*.24,0,TAU);c.fill();c.restore();}
+const turnTo=(f)=>{flat.wheel=clamp((f.x-f.wx)/(92*touchPad.L.u),-1,1);};
+const ITEM_ICON={boost:'bolt',shield:'bubble',magnet:'magnet',mist:'mist'};
+const touchPad=IPad.controls(canvas,{accent:'#8fe3ff',active:()=>mode==='flat',wake:audioOn,
+  start(f){if(boardVisible()){const r=flatRay(f.x,f.y),h=rayBoard(r.o,r.d);if(h&&h.id){f.used=true;boardAct(h.id);return;}}if(!flat.drag)flat.drag={f:f.id,l0:flat.look.slice()};},
+  move(f){if(flat.drag&&flat.drag.f===f.id){flat.look[0]=clamp(flat.drag.l0[0]-(f.x-f.sx)*.005,-1.4,1.4);flat.look[1]=clamp(flat.drag.l0[1]-(f.y-f.sy)*.005,-.6,.5);}},
+  end(f){if(flat.drag&&flat.drag.f===f.id)flat.drag=null;},
+  controls:[{id:'wheel',at:['bl',138,134,108],draw:drawWheel,show:driving,key:()=>flat.steer.toFixed(2),press(f){const p=touchPad.find('wheel');f.wx=Math.abs(f.x-p.x)<p.r*.45?f.x:p.x;turnTo(f);},drag:(dx,dy,f)=>turnTo(f),release(){flat.wheel=null;}},
+    pedal('gas',['br',96,98,68],'go','Go','#6fe39a'),pedal('brake',['br',236,80,48],'stop','Brake','#ff8a8a'),
+    {id:'power',at:['br',82,246,52],icon:()=>ITEM_ICON[player.item]||'bolt',label:()=>player.item?'Power':'',color:'#ffc24a',show:()=>driving()&&!!player.item&&!save.autoItem,lit:()=>!!player.item&&simT%.8<.4,press:()=>{flat.itemEdge=true;}},
+    {id:'auto',at:['br',210,192,38],icon:'auto',label:'Auto go',color:'#6fe39a',show:driving,lit:()=>save.autoGo,press:()=>{save.autoGo=!save.autoGo;writeSave();}},
+    {id:'view',at:['tr',140,54,36],icon:'view',label:'View',color:'#8fe3ff',show:driving,release:c=>{if(!c)chaseWanted=!chaseWanted;}},
+    {id:'menu',at:['tr',54,54,36],icon:'pause',color:'#ffffff',show:driving,release:c=>{if(!c&&driving())pauseGame();}}],
+  infoKey:()=>boardVisible()?'':[hudEls.s.textContent,hudEls.l.textContent,hudEls.p.textContent].join(),
+  info(c,L,kit){if(boardVisible())return;const u=L.u;let x=L.l+18*u;const y=L.t+18*u;x+=kit.pill(c,hudEls.p.textContent,x,y,22*u,{col:'#ffd166'})+10*u;x+=kit.pill(c,hudEls.l.textContent,x,y,22*u)+10*u;kit.pill(c,hudEls.s.textContent,x,y,22*u,{col:'#8fe3ff'});},
+  quiet:boardVisible,
+  hints:[{text:['Slide your thumb to steer'],at:['bl',170,310,0]},{text:['Hold Go'],at:['br',96,350,0]}]});
 flatBtn.addEventListener('click',startFlat);
 enterBtn.addEventListener('click',()=>{if(!enterBtn.disabled)enterVR();});
 document.getElementById('resetSave').addEventListener('click',()=>{if(!window.confirm('Reset best times and the ghost car?'))return;boardAct('doReset');board.page='main';board.dirty=true;msgEl.textContent='Best times reset.';});
 window.addEventListener('pagehide',writeSave);
 document.addEventListener('visibilitychange',()=>{if(document.hidden){writeSave();if(mode==='flat')pauseGame();}});
 loadSave();buildPlayerMeshes();toGrid();drawBoard();drawScreen(true);
-(async()=>{
-  if(!window.isSecureContext){msgEl.textContent='This page is not on a secure https:// address, so the headset will not allow VR here. Open it from an https:// link to use VR. You can still play on screen.';return;}
-  if(!navigator.xr){msgEl.textContent='This browser does not support VR. On the Quest 2, open this page in Meta Quest Browser. You can still play on screen.';return;}
-  let ok=false;try{ok=await navigator.xr.isSessionSupported('immersive-vr');}catch(e){ok=false;}
-  enterBtn.disabled=!ok;msgEl.textContent=ok?'Headset ready. Sit down, then press Enter VR.':'No VR headset found for this browser. You can still play on screen.';
-})();
+msgEl.textContent='';
 startLoop();
 let A_override=null;
 // test/debug hooks: read-only views plus the same actions the buttons use
-window.__CCVR={get mode(){return mode;},get phase(){return phase;},set phase(v){phase=v;},stats,player,rivals,boxes,mists,get save(){return save;},board,flat,W,calib,hands,TRK,WORLD,
+window.__CCVR={get mode(){return mode;},get phase(){return phase;},set phase(v){phase=v;},stats,player,rivals,boxes,mists,PV,boardM,get save(){return save;},board,flat,W,calib,hands,TRK,WORLD,
   startRace,boardAct,pauseGame,resumeGame,showMenu,useItem,locate,trackAt,autoInput,standings,recentre,get xrSession(){return xrSession;},get raceT(){return raceT;},
   set override(f){A_override=f;},get override(){return A_override;},get camView(){return camView;},set chase(v){chaseWanted=!!v;},set debugCam(m){debugCam=m;},set debugFov(f){debugFov=f;},m4,get ghostPos(){return ghostPos;},get ghostPlay(){return ghostPlay;},
   get cockpitTris(){return cockpit.tris;},carTris:()=>rivalMeshes.map(m=>[m.hi.tris,m.lo.tris]),get LOD_FAR(){return LOD_FAR;},get xrDowngraded(){return xrDowngraded;},MIR,seatM,

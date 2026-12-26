@@ -1,40 +1,30 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Quest VR Games</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Games">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">
+<title>iPad Games</title>
 <style>
-:root{color-scheme:dark;font-family:system-ui,sans-serif;background:#100f20;color:#f9f6ed}
-body{margin:0;padding:clamp(16px,4vw,48px)}h1{font-size:clamp(36px,7vw,64px);margin:0 0 8px;letter-spacing:-.04em}
-#secure{margin:0 0 24px;color:#ffd070;font-weight:700}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:18px}
-a.card,div.card{display:block;padding:26px;border-radius:22px;border:1px solid #575168;background:#1b1730;color:inherit;text-decoration:none}
-a.card:hover,a.card:focus-visible{background:#2b2441;outline:3px solid #a0f5cc}
-.card h2{margin:0 0 8px;font-size:30px}.card p{margin:0;color:#ddd6e6;line-height:1.45}
-.card small{display:block;margin-top:14px;color:#98f5cd;font-weight:700}
-div.card{opacity:.55}
+:root{color-scheme:dark;font-family:-apple-system,system-ui,sans-serif;background:#100f20;color:#f9f6ed}
+*{box-sizing:border-box}body{margin:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;
+  padding:calc(clamp(16px,3vw,36px) + env(safe-area-inset-top)) calc(clamp(16px,3vw,36px) + env(safe-area-inset-right)) calc(clamp(16px,3vw,36px) + env(safe-area-inset-bottom)) calc(clamp(16px,3vw,36px) + env(safe-area-inset-left))}
+h1{font-size:clamp(34px,5vw,54px);margin:0 0 20px;letter-spacing:-.03em}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px}
+a{display:block;border-radius:22px;overflow:hidden;border:2px solid #575168;background:#1b1730;color:inherit;text-decoration:none;touch-action:manipulation}
+a:active,a:focus-visible{border-color:#a0f5cc;background:#2b2441}
+img{display:block;width:100%;aspect-ratio:8/5;object-fit:cover;background:#2b2441}
+h2{margin:14px 18px 4px;font-size:24px}p{margin:0 18px 18px;color:#ddd6e6;line-height:1.4;font-size:17px}
 </style>
 </head>
 <body>
-<h1>Quest VR Games</h1>
-<p id="secure"></p>
+<h1>Pick a game</h1>
 <div class="grid">
-  <a class="card" href="chop-shop.html"><h2>Chop Shop VR</h2><p>Swing through flying food in time with the beat.</p><small>Ready</small></a>
-  <a class="card" href="australind.html"><h2>Australind Adventures VR</h2><p>Walk the estuary foreshore and pat, feed and play fetch with the creatures.</p><small>New, not yet headset-tested</small></a>
-  <a class="card" href="duel.html"><h2>Sword Trial VR</h2><p>Kid-friendly sword duels: 12 levels, 10 swords to unlock, no blood.</p><small>Rebuilt Dec 2026, not yet headset-tested</small></a>
-  <a class="card" href="race.html"><h2>Coastline Circuit</h2><p>Cockpit racer: hold both controllers like a wheel, grab power-ups, race 5 rivals.</p><small>Rebuilt Dec 2026, not yet headset-tested</small></a>
-  <a class="card" href="twill.html"><h2>Twill and the Tumbledown Town</h2><p>High-paw friendly creatures to borrow their tricks, explore four overgrown worlds and free the button mice.</p><small>New Dec 2026, not yet headset-tested</small></a>
+  <a href="twill.html"><img src="thumbs/twill.jpg" alt="" draggable="false"><h2>Twill and the Tumbledown Town</h2><p>Borrow tricks from friendly creatures and free the button mice.</p></a>
+  <a href="australind.html"><img src="thumbs/australind.jpg" alt="" draggable="false"><h2>Australind Adventures</h2><p>Pat, feed and play fetch with the creatures by the estuary.</p></a>
+  <a href="race.html"><img src="thumbs/race.jpg" alt="" draggable="false"><h2>Coastline Circuit</h2><p>Turn the wheel with your thumb and race five rivals.</p></a>
+  <a href="duel.html"><img src="thumbs/duel.jpg" alt="" draggable="false"><h2>Sword Trial</h2><p>Swipe to swing, hold Block, and win new swords.</p></a>
+  <a href="chop-shop.html"><img src="thumbs/chop-shop.jpg" alt="" draggable="false"><h2>Chop Shop</h2><p>Tap and swipe the flying food in time with the beat.</p></a>
 </div>
-<script>
-const msg=document.getElementById('secure');
-if(!isSecureContext) msg.textContent='This page is not on HTTPS, so Enter VR will stay greyed out. Open it from an https:// address.';
-else if(!navigator.xr) msg.textContent='This browser has no WebXR. Open this page in Meta Quest Browser.';
-for(const card of document.querySelectorAll('[data-needs]')){
-  fetch(card.dataset.needs,{method:'HEAD'}).then(r=>{
-    if(r.ok){card.querySelector('small').textContent='Ready';}
-    else{const d=document.createElement('div');d.className='card';d.innerHTML=card.innerHTML;card.replaceWith(d);}
-  }).catch(()=>{});
-}
-</script>
 </body>
 </html>

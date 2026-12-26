@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Australind Adventures VR</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">
+<title>Australind Adventures</title>
 <style>
 :root{color-scheme:dark;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
 html,body{margin:0;height:100%;overflow:hidden;background:#cfe3ef;color:#f9f6ed}
@@ -35,28 +37,32 @@ details ul{margin:8px 0 0;padding-left:20px;line-height:1.5}
 #help{position:fixed;top:12px;left:12px;font-size:13px;line-height:1.4;background:rgba(27,23,48,.7);padding:8px 12px;border-radius:12px;max-width:300px;pointer-events:none}
 #journalOverlay{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(16,15,32,.55)}
 #journalOverlay canvas{width:min(86vmin,640px);height:min(86vmin,640px);border-radius:18px;box-shadow:0 18px 60px rgba(0,0,0,.4)}
+/* iPad: no page scroll, zoom, text selection or long-press menus; the VR button has no use here */
+html,body{position:fixed;inset:0;width:100%;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+button,a,summary{touch-action:manipulation}.card{touch-action:pan-y;max-height:calc(100dvh - 32px);overflow:auto;-webkit-overflow-scrolling:touch}
+#enterVR,#help,#hud,#pad,#pads{display:none!important}#xrMsg:empty{display:none}
+#toast{top:calc(16px + env(safe-area-inset-top))!important}
 </style>
 </head>
 <body>
 <canvas id="gl"></canvas>
 <div id="panel">
   <div class="card">
-    <h1>Australind Adventures VR</h1>
+    <h1>Australind Adventures</h1>
     <p>Visit the Australind foreshore by the estuary. Meet the creatures, give them a pat, share picnic snacks and throw the beach ball for a game of fetch. Look after them and they become your friends.</p>
     <div class="btns">
       <button id="enterVR" disabled>Enter VR</button>
-      <button id="playFlat">Play on screen</button>
+      <button id="playFlat">Play</button>
     </div>
-    <p id="xrMsg">Checking for a VR headset...</p>
+    <p id="xrMsg"></p>
     <details>
       <summary>How to play</summary>
       <ul>
-        <li><b>Pet:</b> reach out and touch a creature with your controller.</li>
-        <li><b>Feed:</b> squeeze the grip button over a plate on the picnic table to pick up a snack, then hold it near a creature's mouth. Every kind has a favourite.</li>
-        <li><b>Play:</b> grab the beach ball and throw it. A creature will fetch it back.</li>
-        <li><b>Friends:</b> 5 hearts makes a friend that follows you. Press A or X near a friend to call it or send it home.</li>
-        <li><b>Move:</b> left stick walks, right stick turns. Press Y to see your journal on your wrist, B to call the ball back.</li>
-        <li><b>On screen:</b> drag to look, WASD or arrows to walk, click a creature to pet it, 1/2/3 for snacks, Space to throw, F follow, J journal, R ball back.</li>
+        <li><b>Walk:</b> slide your left thumb. <b>Look around:</b> drag anywhere else.</li>
+        <li><b>Pat:</b> tap a creature.</li>
+        <li><b>Feed:</b> tap a snack to hold it, then stand still beside a creature. Every kind has a favourite.</li>
+        <li><b>Play:</b> tap Throw to toss the beach ball. A creature will fetch it back. Tap Ball back if it gets lost.</li>
+        <li><b>Friends:</b> 5 hearts makes a friend. Tap Follow near a friend to bring it along or send it home.</li>
       </ul>
     </details>
     <div class="foot"><a href="index.html">&larr; Back to games</a><button class="link" id="resetSave">Reset progress</button></div>
@@ -73,6 +79,7 @@ details ul{margin:8px 0 0;padding-left:20px;line-height:1.5}
 <div id="help" hidden>Drag to look &middot; WASD/arrows walk &middot; click a creature to pet &middot; 1/2/3 hold a snack &middot; Space throw &middot; F follow &middot; J journal &middot; R ball back</div>
 <div id="toast"></div>
 <div id="journalOverlay" hidden></div>
+<script src="touch.js"></script>
 <script>
 'use strict';
 (function(){
@@ -685,7 +692,7 @@ const WC=mkCanvas(1024,512),wctx=WC.getContext('2d');let welcomeTex=null;
 let AC=null,master=null,noiseBuf=null,ambOn=false;
 function audioOn(){try{if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(!C)return;AC=new C();master=AC.createGain();master.gain.value=.55;master.connect(AC.destination);
     noiseBuf=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}
-  if(AC.state==='suspended')AC.resume();if(!ambOn)startAmbient();}catch(e){}}
+  if(AC.state!=='running')AC.resume();if(!ambOn)startAmbient();}catch(e){}}
 function dest(pan){if(pan&&AC.createStereoPanner){const p=AC.createStereoPanner();p.pan.value=clamp(pan,-1,1);p.connect(master);return p;}return master;}
 function tone(f,dur,o={}){if(!AC)return;const t=AC.currentTime+(o.delay||0),os=AC.createOscillator(),g=AC.createGain();
   os.type=o.type||'sine';os.frequency.setValueAtTime(f,t);if(o.to)os.frequency.exponentialRampToValueAtTime(o.to,t+dur);
@@ -775,7 +782,7 @@ function drawJournal(){const c=jctx,W=1024;
     if(companion===cr){c.font='bold 22px system-ui';c.fillStyle='#2e8a6a';c.fillText('following',726,y+60);}
     if(save.fav[cr.name]){const sn=SNACKS.find(s=>s.id===FAV[cr.kind]);c.beginPath();c.arc(870,cy,12,0,TAU);c.fillStyle=sn.css;c.fill();c.font='20px system-ui';c.fillStyle='#5a4532';c.fillText('loves '+sn.name.split(' ')[0],888,y+40);}});
   c.font='24px system-ui,sans-serif';c.fillStyle='#5a4532';
-  c.fillText('Touch to pat \u00b7 Grip to grab snacks and the ball \u00b7 A/X: follow me \u00b7 Y: wrist journal \u00b7 B: ball back',46,W-44);
+  c.fillText('Tap a creature to pat it \u00b7 Hold a snack beside it \u00b7 Throw the ball for a game of fetch',46,W-44);
   if(!journalTex)journalTex=texFrom(JC,true);else texUpdate(journalTex,JC,true);journalDirty=false;journalCool=.5;}
 function drawLabel(text,hearts){const key=text+'|'+(hearts==null?'':hearts.toFixed(2));if(key===labelKey&&labelTex)return;labelKey=key;
   const c=lctx;c.clearRect(0,0,512,128);rr(c,4,4,504,120,30);c.fillStyle='rgba(27,23,48,0.82)';c.fill();
@@ -1100,24 +1107,25 @@ function uploadDynamic(){
 const PM=new Float32Array(16),VM=new Float32Array(16),CW=new Float32Array(16),PV=new Float32Array(16),IPV=new Float32Array(16);
 const keys=new Set();const padMove={f:0,b:0,l:0,r:0};
 let lastT=0,loopOn=false;
-function resize(){const dpr=Math.min(window.devicePixelRatio||1,2);const w=Math.max(1,Math.round(canvas.clientWidth*dpr)),h=Math.max(1,Math.round(canvas.clientHeight*dpr));
+function resize(){const dpr=IPad.ratio();const w=Math.max(1,Math.round(canvas.clientWidth*dpr)),h=Math.max(1,Math.round(canvas.clientHeight*dpr));
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}}
 function flatFrame(t){if(mode==='xr'){loopOn=false;return;}requestAnimationFrame(flatFrame);
   const dt=lastT?clamp((t-lastT)/1000,0,.05):1/60;lastT=t;resize();
   if(mode==='menu'){const a=simT*.04;cam.x=11+Math.cos(a)*15;cam.z=Math.sin(a)*15;cam.y=4.2;cam.yaw=Math.atan2(cam.x-6,cam.z-0);cam.pitch=-.2;}
   else{ // walk
-    const tf=(keys.has('KeyW')||keys.has('ArrowUp')||padMove.f?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')||padMove.b?1:0);
-    const ts=(keys.has('KeyD')?1:0)-(keys.has('KeyA')?1:0),turn=(keys.has('ArrowLeft')||keys.has('KeyQ')||padMove.l?1:0)-(keys.has('ArrowRight')||keys.has('KeyE')||padMove.r?1:0);
+    const tf=-touchPad.stick.gy+(keys.has('KeyW')||keys.has('ArrowUp')||padMove.f?1:0)-(keys.has('KeyS')||keys.has('ArrowDown')||padMove.b?1:0);
+    const ts=touchPad.stick.gx+(keys.has('KeyD')?1:0)-(keys.has('KeyA')?1:0),turn=(keys.has('ArrowLeft')||keys.has('KeyQ')||padMove.l?1:0)-(keys.has('ArrowRight')||keys.has('KeyE')||padMove.r?1:0);
     cam.yaw+=turn*1.8*dt;const fx=-Math.sin(cam.yaw),fz=-Math.cos(cam.yaw),sp=2.4*dt;
     tryMove(cam,(fx*tf-fz*ts)*sp,(fz*tf+fx*ts)*sp);
     cam.y=lerp(cam.y,floorAt(cam.x,cam.z)+1.2,clamp(dt*8,0,1));}
   head.x=cam.x;head.y=cam.y;head.z=cam.z;head.fx=-Math.sin(cam.yaw);head.fz=-Math.cos(cam.yaw);
-  m4.trs(CW,cam.x,cam.y,cam.z,cam.yaw,cam.pitch,0,1,1,1);m4.xfp(flatHand.hold,CW,.2,-.3,-.62);
+  m4.trs(CW,cam.x,cam.y,cam.z,cam.yaw,cam.pitch,0,1,1,1);m4.xfp(flatHand.hold,CW,0,-.27,-.62); // iPad: held things sit bottom centre, clear of the buttons
+ 
   const hv=flatHand.vel;hv[0]=hv[1]=hv[2]=0;
   update(dt);
   m4.invert(VM,CW);m4.perspective(PM,70*PI/180,canvas.width/canvas.height,.05,600);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,canvas.width,canvas.height);gl.clearColor(FOG[0],FOG[1],FOG[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-  uploadDynamic();renderScene(PM,VM,cam.x,cam.y,cam.z,false);}
+  uploadDynamic();renderScene(PM,VM,cam.x,cam.y,cam.z,false);touchPad.frame(t);}
 function tryMove(o,dx,dz){const nx=o.x+dx,nz=o.z+dz;
   if(walkable(nx,nz)&&!hitsTree(nx,nz)){o.x=nx;o.z=nz;}else if(walkable(nx,o.z)&&!hitsTree(nx,o.z)){o.x=nx;}else if(walkable(o.x,nz)&&!hitsTree(o.x,nz)){o.z=nz;}}
 function hitsTree(x,z){for(const t of TREES)if(t.type!=='bg'&&Math.hypot(x-t.x,z-t.z)<t.tr+.25)return true;return false;}
@@ -1245,19 +1253,28 @@ function showMenu(){if(flatHand.held)flatDrop();mode='menu';hideAllUI();panelEl.
 function startFlat(){audioOn();mode='flat';hideAllUI();hudEl.hidden=false;helpEl.hidden=false;
   const coarse=window.matchMedia&&window.matchMedia('(pointer: coarse)').matches;padEl.hidden=!coarse;
   if(cam.y>3){cam.x=rig.x;cam.z=rig.z;cam.yaw=rig.yaw;cam.y=floorAt(cam.x,cam.z)+1.2;cam.pitch=-.12;}
-  say('Welcome to the Australind foreshore! Click a creature to pat it.',null,4);startLoop();}
+  say('Welcome to the Australind foreshore! Tap a creature to pat it.',null,4);startLoop();}
+// ---- iPad controls: they call the same actions as the VR controllers and the keyboard
+IPad.audio.watch(()=>AC);IPad.guard(canvas);
+const snackBtn=(k,x,icon,label,color)=>({id:'snack'+k,at:['br',x,66,42],icon,label,color,lit:()=>!!(flatHand.held&&flatHand.held.type==='snack'&&flatHand.held.snack===k),press:()=>hudAction('snack'+k)});
+const nearFriend=()=>!!nearestFriend(3);
+const touchPad=IPad.controls(canvas,{accent:'#a0f5cc',active:()=>mode==='flat',wake:audioOn,
+  stick(x,y){touchPad.stick.gx=x;touchPad.stick.gy=y;},look(dx,dy){cam.yaw-=dx*.005;cam.pitch=clamp(cam.pitch-dy*.004,-1.2,1.1);},tap:flatClick,
+  controls:[{id:'throw',at:['br',84,84,58],icon:'ball',label:'Throw',color:'#ff8fa3',press:()=>hudAction('throw')},
+    {id:'recall',at:['br',66,200,40],icon:'fetch',label:'Ball back',color:'#ffd070',press:()=>hudAction('recall')},
+    snackBtn(0,200,'berries','Berries','#b79bff'),snackBtn(1,296,'cake','Seed cake','#ffc27a'),snackBtn(2,392,'drop','Honey','#ffd94a'),
+    {id:'follow',at:['br',168,170,42],icon:'heart',label:()=>companion&&nearestFriend(3)===companion?'Go home':'Follow',color:'#ff8fc0',show:nearFriend,press:()=>hudAction('follow')},
+    {id:'journal',at:['tr',140,54,36],icon:'book',label:'Journal',color:'#a0f5cc',release:c=>{if(!c)hudAction('journal');}},
+    {id:'menu',at:['tr',54,54,36],icon:'pause',color:'#ffffff',release:c=>{if(!c)hudAction('menu');}}],
+  hints:[{text:['Slide here to walk'],at:['bl',125,262,0]},{text:['Drag to look around','Tap a creature to pat it'],at:L=>['br',L.portrait?190:300,L.portrait?390:300,0]}]});
+touchPad.stick.gx=touchPad.stick.gy=0;
 flatBtn.addEventListener('click',startFlat);
 enterBtn.addEventListener('click',()=>{if(!enterBtn.disabled)enterVR();});
 document.getElementById('resetSave').addEventListener('click',()=>{if(!window.confirm('Reset all hearts, friends and journal progress?'))return;
   save={bond:{},met:{},fav:{},friend:{},companion:null,fed:0,fetched:0,pets:0};if(companion){companion.state='idle';}companion=null;writeSave();journalDirty=true;drawJournal();msgEl.textContent='Progress reset.';});
 window.addEventListener('pagehide',writeSave);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)writeSave();});
-(async()=>{
-  if(!window.isSecureContext){msgEl.textContent='This page is not on a secure https:// address, so the headset will not allow VR here. Open it from an https:// link to use VR. You can still play on screen.';return;}
-  if(!navigator.xr){msgEl.textContent='This browser does not support VR. On the Quest 2, open this page in Meta Quest Browser. You can still play on screen.';return;}
-  let ok=false;try{ok=await navigator.xr.isSessionSupported('immersive-vr');}catch(e){ok=false;}
-  enterBtn.disabled=!ok;msgEl.textContent=ok?'Headset ready. Press Enter VR.':'No VR headset found for this browser. You can still play on screen.';
-})();
+msgEl.textContent='';
 startLoop();
 
 // test/debug hooks (read-only views plus the same actions the buttons use)

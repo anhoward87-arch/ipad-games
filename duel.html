@@ -3,7 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>Sword Trial VR</title>
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">
+<title>Sword Trial</title>
 <style>
 :root{color-scheme:dark;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}
 html,body{margin:0;height:100%;overflow:hidden;background:#20242c;color:#f6f2ea}
@@ -35,28 +37,32 @@ details ul{margin:8px 0 0;padding-left:20px;line-height:1.5}
 #toast{position:fixed;top:16px;left:50%;transform:translateX(-50%);padding:10px 18px;border-radius:14px;background:rgba(24,26,38,.9);font-weight:700;font-size:18px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90vw;text-align:center}
 #toast.show{opacity:1}
 #help{position:fixed;top:12px;left:12px;font-size:13px;line-height:1.45;background:rgba(24,26,38,.72);padding:8px 12px;border-radius:12px;max-width:330px;pointer-events:none}
+/* iPad: no page scroll, zoom, text selection or long-press menus; the VR button has no use here */
+html,body{position:fixed;inset:0;width:100%;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+button,a,summary{touch-action:manipulation}.card{touch-action:pan-y;max-height:calc(100dvh - 32px);overflow:auto;-webkit-overflow-scrolling:touch}
+#enterVR,#help,#hud,#pad,#pads{display:none!important}#xrMsg:empty{display:none}
+#toast{top:calc(16px + env(safe-area-inset-top))!important}
 </style>
 </head>
 <body>
 <canvas id="gl"></canvas>
 <div id="panel">
   <div class="card">
-    <h1>Sword Trial VR</h1>
+    <h1>Sword Trial</h1>
     <p>A friendly sword-duel game. Watch for the glint when your opponent winds up, block with your sword or shield, then strike back with a quick, strong swing. Nobody gets hurt: a tagged fighter just flashes red. Win levels to earn new swords.</p>
     <div class="btns">
       <button id="enterVR" disabled>Enter VR</button>
-      <button id="playFlat">Play on screen</button>
+      <button id="playFlat">Play</button>
     </div>
-    <p id="xrMsg">Checking for a VR headset...</p>
+    <p id="xrMsg"></p>
     <details>
       <summary>How to play</summary>
       <ul>
-        <li><b>Swing:</b> the sword is in your right hand (swap hands in Settings). Only a quick, strong swing counts. Slow pokes don't.</li>
-        <li><b>Block:</b> when an opponent's sword glints, they're about to swing. Put your sword or shield in the way, or lean back.</li>
-        <li><b>Stay in your ring:</b> stand in the glowing circle on the floor. If you step out, everyone waits until you're back.</li>
-        <li><b>Swords:</b> winning unlocks new swords. Point at the sword rack and pull the trigger to pick one, or use the arrows on the board.</li>
-        <li><b>Buttons:</b> B or Y pauses. Trigger picks things on the board. Right stick turns and left stick takes a small step (both can be turned off in Settings).</li>
-        <li><b>On screen:</b> move the mouse to move the sword, click to swing (aim high or low with the mouse), right-click or Shift to block just as the sword glints. A/D sidestep, S lean back. Z/X change sword, Up/Down change level, Enter to fight, Esc for the menu.</li>
+        <li><b>Swing:</b> swipe across the screen and your sword follows. Swipe down for an overhead swing, or swipe low for a low one. The Swing button works too.</li>
+        <li><b>Block:</b> when an opponent's sword glints, they're about to swing. Hold Block just as they do.</li>
+        <li><b>Dodge:</b> the arrows step you left and right, and Lean back moves you out of reach.</li>
+        <li><b>Swords:</b> winning unlocks new swords. Tap one on the rack, or use the arrows on the board.</li>
+        <li><b>Levels:</b> tap a number on the board, then tap FIGHT!</li>
       </ul>
     </details>
     <div class="foot"><a href="index.html">&larr; Back to games</a><button class="link" id="resetSave">Reset progress</button></div>
@@ -70,6 +76,7 @@ details ul{margin:8px 0 0;padding-left:20px;line-height:1.5}
 </div>
 <div id="help" hidden>Mouse moves the sword &middot; click to swing &middot; right-click or Shift to block &middot; A/D sidestep &middot; S lean back &middot; Z/X sword &middot; Up/Down level &middot; Enter fight &middot; Esc menu</div>
 <div id="toast"></div>
+<script src="touch.js"></script>
 <script>
 'use strict';
 (function(){
@@ -769,7 +776,7 @@ function drawBoard(){const c=bctx;board.buttons=[];c.clearRect(0,0,1024,512);rr(
     const L=LEVELS[save.sel];c.fillStyle='#d8dbe6';c.font=`600 21px ${FONT}`;c.fillText(`Level ${save.sel+1}: ${ARENAS[L.arena]}. ${L.opps.map(k=>PEOPLE[k].name).join(' and ')}`,36,100);
     for(let i=0;i<LEVELS.length;i++){const col=i%3,row=(i/3)|0,x=30+col*178,y=118+row*72,un=levelUnlocked(i);
       btn('lvl'+i,x,y,166,60,'',{disabled:!un,sel:i===save.sel});c.textAlign='left';c.fillStyle=un?'#ffffff':'#868a99';c.font=`800 30px ${FONT}`;c.fillText(String(i+1),x+14,y+41);
-      c.font=`600 17px ${FONT}`;const nm=LEVELS[i].opps.map(k=>PEOPLE[k].name.split(' ').slice(-1)[0]).join(' & ');c.fillText(nm.length>14?nm.slice(0,13)+'.':nm,x+52,y+37);
+      c.font=`600 17px ${FONT}`;const nm=LEVELS[i].opps.map(k=>PEOPLE[k].name.split(' ').slice(-1)[0]).join(' & ');c.fillText(nm.length>14?nm.slice(0,13)+'.':nm,x+52,y+37,un?86:78);
       if(!un)lockIcon(c,x+146,y+34);else if(i<save.best)check(c,x+146,y+30);}
     const sw=SWORDS[save.sword];c.textAlign='left';c.fillStyle='#9aa3bf';c.font=`700 19px ${FONT}`;c.fillText('YOUR SWORD',590,150);
     btn('swPrev',590,165,56,56,'<',{size:30});btn('swNext',948,165,56,56,'>',{size:30});
@@ -778,16 +785,16 @@ function drawBoard(){const c=bctx;board.buttons=[];c.clearRect(0,0,1024,512);rr(
     const bars=[['Reach',sw.len/1.0],['Weight',sw.wt/1.4],['Power',sw.dmg/37]];bars.forEach(([n,v],k)=>{const y=268+k*30;c.textAlign='left';c.fillStyle='#9aa3bf';c.font=`600 17px ${FONT}`;c.fillText(n,600,y+14);
       rr(c,690,y,300,16,8);c.fillStyle='#3a3d4a';c.fill();rr(c,690,y,300*clamp(v,.08,1),16,8);c.fillStyle='#7fd3ff';c.fill();});
     const nUn=SWORDS.filter((s,i)=>swordUnlocked(i)).length;c.fillStyle='#9aa3bf';c.textAlign='center';c.font=`500 16px ${FONT}`;
-    c.fillText(`${nUn} of ${SWORDS.length} swords unlocked. ${mode==='xr'?'Point at the rack and pull the trigger to pick one.':'Click a sword on the rack, or press Z / X.'}`,797,372);
+    c.fillText(`${nUn} of ${SWORDS.length} swords unlocked. ${mode==='xr'?'Point at the rack and pull the trigger to pick one.':'Use the arrows to swap.'}`,797,372);
     btn('fight',590,392,250,92,'FIGHT!',{fill:board.hover==='fight'?'#3fcf7a':'#2fae62',size:40});
-    btn('settings',856,392,148,42,'Settings',{size:21});btn('exit',856,442,148,42,mode==='xr'?'Exit VR':'Quit',{size:21});
+    btn('settings',856,384,148,52,'Settings',{size:21});btn('exit',856,442,148,52,mode==='xr'?'Exit VR':'Quit',{size:21});
     c.textAlign='left';c.fillStyle='#9aa3bf';c.font=`500 16px ${FONT}`;c.fillText(`Practice dummy hits: ${save.practice}`,36,490);}
   else if(pg==='pause'){c.fillStyle='#ffd166';c.font=`800 52px ${FONT}`;c.textAlign='center';c.fillText('Paused',512,96);
     btn('resume',312,130,400,74,'Keep fighting',{fill:board.hover==='resume'?'#3fcf7a':'#2fae62',size:32});btn('restart',312,220,400,62,'Start level again');
     btn('lobby',312,296,400,62,'Back to the sword rack');btn('settings',312,372,195,58,'Settings',{size:22});btn('exit',517,372,195,58,mode==='xr'?'Exit VR':'Quit',{size:22});}
   else if(pg==='settings'){c.fillStyle='#ffd166';c.font=`800 40px ${FONT}`;c.textAlign='left';c.fillText('Settings',36,62);
-    const rows=[['Sword hand','hand',[['right','Right'],['left','Left']]],['Other hand','off',[['shield','Shield'],['guard','Arm guard']]],['Snap turn (right stick)','snap',[[true,'On'],[false,'Off']]],
-      ['Small steps (left stick)','step',[[true,'On'],[false,'Off']]],['Sword angle in hand','angle',[[0,'Straight'],[1,'Tilt up'],[2,'Tilt down']]],['Swing needed for a hit','swing',[['normal','Normal'],['light','Light']]],['Sound','vol',[[1,'Loud'],[.6,'Normal'],[.3,'Quiet']]]];
+    const rows=[['Sword hand','hand',[['right','Right'],['left','Left']]],['Other hand','off',[['shield','Shield'],['guard','Arm guard']]],
+      ['Swing needed for a hit','swing',[['normal','Normal'],['light','Light']]],['Sound','vol',[[1,'Loud'],[.6,'Normal'],[.3,'Quiet']]]];
     rows.forEach(([lab,key,opts],k)=>{const y=82+k*52;c.textAlign='left';c.fillStyle='#e6e8f0';c.font=`600 22px ${FONT}`;c.fillText(lab,40,y+32);
       opts.forEach(([v,t],j)=>btn('set:'+key+':'+j,450+j*184,y+4,172,42,t,{sel:save[key]===v,size:21}));});
     btn('askReset',40,450,260,46,'Reset progress',{fill:'#6a2f38',size:21});btn('back',724,446,264,52,'Done',{fill:board.hover==='back'?'#3fcf7a':'#2fae62'});}
@@ -811,7 +818,7 @@ function drawBanner(lines,col){const key=lines.length?lines.join('|')+col:'';if(
 let AC=null,master=null,noiseBuf=null,amb=null;
 function audioOn(){try{if(!AC){const Ctor=window.AudioContext||window.webkitAudioContext;if(!Ctor)return;AC=new Ctor();master=AC.createGain();master.gain.value=.6*save.vol;master.connect(AC.destination);
     noiseBuf=AC.createBuffer(1,AC.sampleRate,AC.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;}
-  if(AC.state==='suspended')AC.resume();}catch(e){}}
+  if(AC.state!=='running')AC.resume();}catch(e){}}
 function setVol(){if(master)master.gain.value=.6*save.vol;}
 function dest(pan){if(pan&&AC.createStereoPanner){const p=AC.createStereoPanner();p.pan.value=clamp(pan,-1,1);p.connect(master);return p;}return master;}
 function tone(f,dur,o={}){if(!AC)return;const t=AC.currentTime+(o.delay||0),os=AC.createOscillator(),g=AC.createGain();
@@ -1236,7 +1243,7 @@ function renderScene(P,Vw,cx,cy,cz){stats.eyesRendered++;
     if(fxGround){gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(-2,-2);gl.drawArrays(gl.TRIANGLES,0,fxGround*6);gl.disable(gl.POLYGON_OFFSET_FILL);}
     if(fxN>fxGround)gl.drawArrays(gl.TRIANGLES,fxGround*6,(fxN-fxGround)*6);}
   use(TEX);gl.uniformMatrix4fv(TEX.u.uP,false,P);gl.uniformMatrix4fv(TEX.u.uV,false,Vw);gl.activeTexture(gl.TEXTURE0);bindMesh(quadMesh);
-  if(boardVisible()){gl.bindTexture(gl.TEXTURE_2D,boardTex);gl.uniformMatrix4fv(TEX.u.uM,false,boardM);gl.drawArrays(gl.TRIANGLES,0,6);}
+  if(boardVisible()){if(mode==='flat')gl.disable(gl.DEPTH_TEST);gl.bindTexture(gl.TEXTURE_2D,boardTex);gl.uniformMatrix4fv(TEX.u.uM,false,boardM);gl.drawArrays(gl.TRIANGLES,0,6);gl.enable(gl.DEPTH_TEST);}
   if(bannerKey&&(phase==='intro'||phase==='fight'||phase==='outro')){gl.bindTexture(gl.TEXTURE_2D,bannerTex);gl.uniformMatrix4fv(TEX.u.uM,false,bannerM);gl.drawArrays(gl.TRIANGLES,0,6);}
   if(mode!=='menu'){const red=player.flash>0?player.flash/.3*.85:0,warn=player.outRing&&phase==='fight'?.3+.15*Math.sin(simT*6):0;
     if(red>.01||warn>.01||player.white>.01){gl.disable(gl.DEPTH_TEST);use(VIG);gl.uniformMatrix4fv(VIG.u.uP,false,P);gl.uniformMatrix4fv(VIG.u.uV,false,Vw);gl.uniformMatrix4fv(VIG.u.uM,false,player.headM);bindMesh(vigMesh);
@@ -1253,7 +1260,7 @@ const PM=new Float32Array(16),VM=new Float32Array(16),CW=new Float32Array(16),PV
 const keys=new Set();
 const flat={blockAt:-9,mx:.2,my:-.1,vx:0,vy:0,swing:-1,sd:1,over:false,block:false,mouseBlock:false,btnBlock:false,side:0,lean:0,lunge:0,hp:null,hd:null,he:null,lp:null,ld:null,le:null,pdown:null};
 let lastT=0,loopOn=false;
-function resize(){const dpr=Math.min(window.devicePixelRatio||1,2);const w=Math.max(1,Math.round(canvas.clientWidth*dpr)),h=Math.max(1,Math.round(canvas.clientHeight*dpr));
+function resize(){const dpr=IPad.ratio();const w=Math.max(1,Math.round(canvas.clientWidth*dpr)),h=Math.max(1,Math.round(canvas.clientHeight*dpr));
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}}
 const cam={x:0,y:1.55,z:0,yaw:0,pitch:-.06};
 function flatHands(dt){const m=save.hand==='right'?1:-1,X=(v)=>[v[0]*m,v[1],v[2]],toW=(p)=>m4.xfp([0,0,0],CW,p[0],p[1],p[2]),dW=(d)=>m4.xfd([0,0,0],CW,d[0],d[1],d[2]);
@@ -1264,30 +1271,34 @@ function flatHands(dt){const m=save.hand==='right'?1:-1,X=(v)=>[v[0]*m,v[1],v[2]
     if(flat.over){p=bez3([.05,.3,-.25],Mp([0,.05,-.64]),[0,-.3,-.45],s);d=V.n(bez3([0,.6,.8],Md([0,.1,-1]),[0,-.8,-.5],s));e=[0,-1,-.2];}
     else if(flat.low){p=bez3([.36*sd,-.28,-.32],Mp([.02*sd,-.3,-.62]),[-.36*sd,-.3,-.4],s);d=V.n(bez3([.75*sd,.1,.4],Md([0,.05,-1]),[-.8*sd,0,-.3],s));e=[-sd,0,0];}
     else{p=bez3([.32*sd,.18,-.3],Mp([.02*sd,.02,-.64]),[-.36*sd,-.22,-.42],s);d=V.n(bez3([.5*sd,.75,.35],Md([0,.15,-1]),[-.7*sd,-.45,-.4],s));e=[-sd,-.4,-.2];}
-    if(!A)p=V.add(p,[mx*.08,my*.06,0]);flat.lunge=(flat.lungeAmt||.25)*Math.sin(s*PI);if(flat.swing>=1){flat.swing=-1;flat.lunge=0;}}
+    if(!A)p=V.add(p,[mx*.08,my*.06,0]);flat.lunge=(flat.lungeAmt||.25)*Math.sin(s*PI);flat.lx=(flat.lungeX||0)*Math.sin(s*PI);if(flat.swing>=1){flat.swing=-1;flat.lunge=flat.lx=0;}}
   else if(flat.block){p=[.14,.05,-.4];d=V.n([-1,.15,-.12]);e=[0,0,-1];}
   else{p=[.1+mx*.4,-.16+my*.28,-.42];d=V.n([.2+mx*.35+clamp(flat.vx*.04,-.8,.8),.8+clamp(flat.vy*.03,-.6,.6),-.5]);e=[0,0,-1];}
   p=X(p);d=X(d);e=X(e);const k=flat.swing>=0?1:1-Math.exp(-24*dt);
   flat.hp=flat.hp?V.lerp(flat.hp,p,k):p;flat.hd=flat.hd?V.n(V.lerp(flat.hd,d,k)):d;flat.he=e;
-  const lp=flat.block?[-.1,-.06,-.36]:[-.33,-.33,-.46],ld=V.n([.1,1,.2]),le=[0,0,-1],k2=1-Math.exp(-14*dt);
+  const lp=flat.block?[-.2,-.25,-.46]:[-.33,-.33,-.46],ld=V.n([.1,1,.2]),le=[0,0,-1],k2=1-Math.exp(-14*dt);
   flat.lp=flat.lp?V.lerp(flat.lp,X(lp),k2):X(lp);flat.ld=X(ld);flat.le=le;
   const sh=player.hands[swordHandIdx()],oh=player.hands[1-swordHandIdx()];sh.active=oh.active=true;
   gripM(sh.G,toW(flat.hp),dW(flat.hd),dW(flat.he));gripM(oh.G,toW(flat.lp),dW(flat.ld),dW(flat.le));
   flat.vx*=Math.exp(-8*dt);flat.vy*=Math.exp(-8*dt);}
+// iPad: the menu board sits square in front of the camera, big enough for fingers in both orientations
+function flatBoard(fovy,asp){const h=Math.tan(fovy/2),d=Math.max(.8/(h*asp*(asp>1?.74:.96)),.4/(h*.7));m4.trs(TMP,0,0,-d,0,0,0,1.6,.8,1);m4.mul(boardM,CW,TMP);}
 function flatFrame(t){if(mode==='xr'){loopOn=false;return;}requestAnimationFrame(flatFrame);
   const dt=lastT?clamp((t-lastT)/1000,0,.05):1/60;lastT=t;resize();stats.flatFrames++;
   if(mode==='menu'){const a=simT*.05;cam.x=Math.sin(a)*3.6;cam.z=Math.cos(a)*3.6-.6;cam.y=1.9;cam.yaw=yawTo(-cam.x,-.6-cam.z);cam.pitch=-.2;for(const h of player.hands)h.active=false;}
   else{const ts=(keys.has('KeyD')||keys.has('ArrowRight')&&phase!=='lobby'?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')&&phase!=='lobby'?1:0);
     flat.side=lerp(flat.side,ts*.38,clamp(dt*7,0,1));flat.lean=lerp(flat.lean,keys.has('KeyS')?.3:0,clamp(dt*7,0,1));
-    cam.x=flat.side;cam.y=1.55-flat.lean*.1;cam.z=flat.lean-flat.lunge;cam.yaw=0;cam.pitch=-.06;}
+    cam.x=flat.side+(flat.lx||0);cam.y=1.55-flat.lean*.1;cam.z=flat.lean-flat.lunge;cam.yaw=0;cam.pitch=-.06;}
   m4.trs(CW,cam.x,cam.y,cam.z,cam.yaw,cam.pitch,0);player.headM.set(CW);
   if(mode==='flat')flatHands(dt);
   frameCommon(dt);
   const asp=canvas.width/canvas.height,fovy=Math.max(66*PI/180,2*Math.atan(Math.tan(40*PI/180)/asp));
+  if(mode==='flat'&&boardVisible())flatBoard(fovy,asp);
   m4.invert(VM,CW);m4.perspective(PM,fovy,asp,.05,300);m4.mul(PV,PM,VM);m4.invert(IPV,PV);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,canvas.width,canvas.height);const fc=LIGHTS[arena].fog;gl.clearColor(fc[0],fc[1],fc[2],1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   renderScene(PM,VM,cam.x,cam.y,cam.z);
-  if(mode==='flat'){hpFill.style.width=Math.round(player.hp/player.maxhp*100)+'%';hpFill.style.background=player.hp>50?'#5fd38a':player.hp>25?'#f2c14e':'#ef5b5b';}}
+  if(mode==='flat'){hpFill.style.width=Math.round(player.hp/player.maxhp*100)+'%';hpFill.style.background=player.hp>50?'#5fd38a':player.hp>25?'#f2c14e':'#ef5b5b';}
+  touchPad.frame(t);}
 function startLoop(){if(loopOn)return;loopOn=true;lastT=0;requestAnimationFrame(flatFrame);}
 function flatRay(px,py){const r=canvas.getBoundingClientRect(),nx=((px-r.left)/r.width)*2-1,ny=1-((py-r.top)/r.height)*2;
   const a=[0,0,0],b=[0,0,0];const un=(x,y,z,o)=>{const w=IPV[3]*x+IPV[7]*y+IPV[11]*z+IPV[15];o[0]=(IPV[0]*x+IPV[4]*y+IPV[8]*z+IPV[12])/w;o[1]=(IPV[1]*x+IPV[5]*y+IPV[9]*z+IPV[13])/w;o[2]=(IPV[2]*x+IPV[6]*y+IPV[10]*z+IPV[14])/w;};
@@ -1297,15 +1308,16 @@ function flatPoint(px,py){const r=canvas.getBoundingClientRect();const nx=clamp(
   flat.mx=nx;flat.my=ny;
   if(boardVisible()){const ry=flatRay(px,py),h=rayBoard(ry.o,ry.d);const id=h?h.id:null;if(id!==board.hover){board.hover=id;board.dirty=true;}}
   rackHover=-1;if(phase==='lobby'){const ry=flatRay(px,py),h=rayRack(ry.o,ry.d),hb=boardVisible()?rayBoard(ry.o,ry.d):null;if(h&&(!hb||h.t<hb.t))rackHover=h.i;}}
-function flatSwing(){if(flat.swing>=0||flat.block)return;flat.swing=0;flat.sd=flat.mx>=0?1:-1;flat.over=flat.my>.45&&Math.abs(flat.mx)<.4;flat.low=flat.my<-.4;
+function flatSwing(g){if(flat.swing>=0||flat.block)return;flat.swing=0;flat.sd=g?g.sd:flat.mx>=0?1:-1;flat.over=g?g.over:flat.my>.45&&Math.abs(flat.mx)<.4;flat.low=g?g.low:flat.my<-.4; // iPad: a swipe passes its own direction
+ 
   const sw=player.sword;if(!sw.token){sw.token=true;swingId++;}
   // on a flat screen the swing aims at the nearest opponent (or the dummy) and steps in to reach it
-  flat.aim=null;flat.lungeAmt=.25;let best=null,bd=2.6;m4.invert(TMP3,CW);
+  flat.aim=null;flat.lungeAmt=.25;flat.lungeX=0;let best=null,bd=2.6;m4.invert(TMP3,CW);
   const cands=phase==='lobby'?[[DUMMY.x,1.2,DUMMY.z]]:opps.filter(o=>oppAlive(o)&&o.state!=='enter').map(o=>{const c=o.caps[1];if(flat.over)return o.headC.slice();
     const p=V.lerp(c.a,c.b,flat.low?.15:.55);return o.shieldMesh?V.ma(p,basis(o).R,.14):p;});
   for(const T of cands){const tc=m4.xfp([0,0,0],TMP3,T[0],T[1],T[2]),d=Math.hypot(tc[0],tc[2]);if(tc[2]<-.3&&d<bd&&Math.abs(tc[0])<-tc[2]*1.2){bd=d;best=tc;}}
   if(best){const m=save.hand==='right'?1:-1,tc=[best[0]*m,best[1],best[2]],sh=[.15,-.22,0],L=SWORDS[save.sword].len,need=V.dist(tc,sh)-(.06+.62*L);
-    flat.lungeAmt=clamp(need-.5,0,.6);const tcl=V.add(tc,[0,0,flat.lungeAmt]),dM=V.n(V.sub(tcl,sh));flat.aim={M:V.ma(sh,dM,clamp(V.dist(tcl,sh)-(.06+.62*L),.25,.62)),dM};}}
+    flat.lungeAmt=clamp(need-.5,0,.6);if(phase==='lobby'){const D=Math.hypot(best[0],best[2]),k=clamp(need-.45,0,1.4)/D;flat.lungeAmt=-best[2]*k;flat.lungeX=best[0]*k;}const tcl=V.add(tc,[-flat.lungeX*m,0,flat.lungeAmt]),dM=V.n(V.sub(tcl,sh));flat.aim={M:V.ma(sh,dM,clamp(V.dist(tcl,sh)-(.06+.62*L),.25,.62)),dM};}}
 function flatClick(px,py){audioOn();if(boardVisible()){const ry=flatRay(px,py),h=rayBoard(ry.o,ry.d);if(h){if(h.id)boardAct(h.id);return;}}
   if(phase==='lobby'&&rackHover>=0){pickRack(rackHover);return;}
   if(phase==='lobby'||phase==='fight'||phase==='intro')flatSwing();}
@@ -1402,23 +1414,36 @@ function hideAllUI(){panelEl.hidden=true;hudEl.hidden=true;helpEl.hidden=true;}
 function showMenu(){if(phase==='fight'||phase==='intro'||phase==='outro')pauseGame();mode='menu';hideAllUI();panelEl.hidden=false;keys.clear();flat.mouseBlock=flat.btnBlock=false;laser=null;rackHover=-1;startLoop();}
 function startFlat(){audioOn();mode='flat';hideAllUI();hudEl.hidden=false;helpEl.hidden=false;player.sword.q=null;flat.hp=null;
   if(phase==='lobby'||phase==='result')placeBoard(false);else if(phase==='pause')placeBoard(true);board.dirty=true;if(amb===null&&arena>=0)setAmbient(arena);startLoop();}
+// ---- iPad controls: they press the same keys and call the same actions as the on-screen desktop mode
+IPad.audio.watch(()=>AC);IPad.guard(canvas);
+const inFight=()=>phase==='fight'||phase==='intro',keyBtn=(id,at,icon,label,code)=>({id,at,icon,label,color:'#9fe7ff',show:inFight,press:()=>keys.add(code),release:()=>keys.delete(code)});
+// a swipe is a swing once it is long and quick enough; one long scribble can make several
+function swipe(f,dx,dy){flatPoint(f.x,f.y);if(!inFight()&&phase!=='lobby')return;const n=performance.now(),u=touchPad.L.u;f.path=(f.path||[{x:f.sx,y:f.sy,t:n}]).filter(q=>n-q.t<130);f.path.push({x:f.x,y:f.y,t:n});
+  const a=f.path[0],mx=f.x-a.x,my=f.y-a.y;if(Math.hypot(mx,my)<58*u||flat.swing>=0||flat.block)return;
+  const m=save.hand==='right'?1:-1,over=my>0&&my>Math.abs(mx)*1.2,mid=(a.y+f.y)/2/touchPad.L.h;flatSwing({sd:(mx<0?1:-1)*m,over,low:!over&&mid>.66});f.path=null;f.swung=true;}
+const touchPad=IPad.controls(canvas,{accent:'#9fe7ff',trail:true,active:()=>mode==='flat',wake:audioOn,
+  start:f=>flatPoint(f.x,f.y),move:swipe,tap(x,y){flatPoint(x,y);flatClick(x,y);},end(){if(boardVisible()){board.hover=null;board.dirty=true;rackHover=-1;}},
+  controls:[{id:'block',at:['bl',100,96,66],icon:'shield',label:'Block',color:'#ffc965',show:inFight,press:()=>{flat.btnBlock=true;},release:()=>{flat.btnBlock=false;}},
+    keyBtn('dodgeL',['bl',56,226,40],'left','','KeyA'),keyBtn('dodgeR',['bl',152,240,40],'right','','KeyD'),keyBtn('lean',['bl',222,150,42],'back','Lean back','KeyS'),
+    {id:'swing',at:['br',100,96,66],icon:'sword',label:'Swing',color:'#ff9f9f',show:()=>inFight()||phase==='lobby',press:()=>flatSwing()},
+    {id:'menu',at:['tr',54,54,36],icon:'pause',color:'#ffffff',show:()=>!boardVisible(),release:c=>{if(!c&&!boardVisible())pauseGame();}}],
+  infoKey:()=>Math.round(player.hp)+phase,
+  info(c,L,kit){if(boardVisible())return;const u=L.u,x=L.l+18*u,y=L.t+18*u,k=clamp(player.hp/player.maxhp,0,1);kit.box(c,x,y,290*u,46*u,23*u,'rgba(18,22,34,.72)');kit.text(c,'You',x+36*u,y+24*u,20*u);
+    kit.box(c,x+70*u,y+14*u,200*u,18*u,9*u,'#3a3d4a');if(k>0)kit.box(c,x+70*u,y+14*u,Math.max(18*u,200*u*k),18*u,9*u,player.hp>50?'#5fd38a':player.hp>25?'#f2c14e':'#ef5b5b');},
+  quiet:boardVisible,
+  hints:[{text:['Swipe anywhere to swing'],at:L=>['br',190,200,0]},{text:['Hold Block when','their sword glints'],at:['bl',190,350,0]}]});
 flatBtn.addEventListener('click',startFlat);
 enterBtn.addEventListener('click',()=>{if(!enterBtn.disabled){enterVR();if(amb===null&&arena>=0)setAmbient(arena);}});
 document.getElementById('resetSave').addEventListener('click',()=>{if(!window.confirm('Reset all levels and swords?'))return;boardAct('doReset');board.page='lobby';board.dirty=true;msgEl.textContent='Progress reset.';});
 window.addEventListener('pagehide',writeSave);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)writeSave();});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){writeSave();if(mode==='flat')pauseGame();}});
 loadSave();setArena(LEVELS[save.sel].arena);refreshRack();toLobby();placeBoard(false);drawBoard();
-(async()=>{
-  if(!window.isSecureContext){msgEl.textContent='This page is not on a secure https:// address, so the headset will not allow VR here. Open it from an https:// link to use VR. You can still play on screen.';return;}
-  if(!navigator.xr){msgEl.textContent='This browser does not support VR. On the Quest 2, open this page in Meta Quest Browser. You can still play on screen.';return;}
-  let ok=false;try{ok=await navigator.xr.isSessionSupported('immersive-vr');}catch(e){ok=false;}
-  enterBtn.disabled=!ok;msgEl.textContent=ok?'Headset ready. Press Enter VR.':'No VR headset found for this browser. You can still play on screen.';
-})();
+msgEl.textContent='';
 startLoop();
 
 // test/debug hooks (read-only views plus the same actions the buttons use)
 window.__STVR={get mode(){return mode;},get phase(){return phase;},stats,player,get opps(){return opps;},get save(){return save;},board,flat,rig,DUMMY,get lvl(){return lvl;},
-  startFlat,enterVR,showMenu,startLevel,boardAct,pickRack,cycleSword,updGame,swingNeed,get xrSession(){return xrSession;},get arena(){return arena;},
+  startFlat,enterVR,showMenu,startLevel,boardAct,pickRack,cycleSword,updGame,swingNeed,get xrSession(){return xrSession;},get arena(){return arena;},PV,
   meshInfo:()=>({arenas:Object.fromEntries(Object.entries(arenaMeshes).map(([k,m])=>[k,m.tris])),people:Object.fromEntries(Object.entries(personMeshes).map(([k,m])=>[k,m.tris])),playerArms:playerArmsG.tris,fx:fxN}),
   buildArena:(i)=>{const m=buildArena(i);return m.tris;},personTris:(k)=>personMesh(k).tris,swordTris:(i)=>{const g=buildSword(i);return g.tris;},
   setAttacker:(o)=>{attacker=o;},startWindup:(o,type)=>{startWindup(o,LEVELS[lvl]);if(type){o.atk.type=type;o.atk.plan=atkPlan(o,type);}},

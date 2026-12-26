@@ -1,27 +1,35 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="A food-chopping rhythm arcade game for WebXR and desktop.">
-<title>Chop Shop VR</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="description" content="A food-chopping rhythm arcade game for iPad.">
+<title>Chop Shop</title>
 <style>
 :root{color-scheme:dark;font-family:system-ui,sans-serif;color:#f9f6ed;background:#100f20}
-*{box-sizing:border-box}body{margin:0}canvas{width:100%;height:100dvh;display:block}#ui{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;padding:16px}#panel{pointer-events:auto;width:min(470px,100%);padding:clamp(20px,5vw,40px);border:1px solid #575168;border-radius:24px;background:#171426ee;box-shadow:0 25px 100px #0a0611a0}
-h1{font-weight:950;font-size:clamp(42px,10vw,72px);line-height:.86;letter-spacing:-.085em;margin:9px 0 20px}h1 span{color:#ffd070}p{line-height:1.5;margin:10px 0;color:#ddd6e6}.tag{font-size:14px;letter-spacing:.12em;color:#98f5cd;font-weight:800}label{display:flex;align-items:center;justify-content:space-between;margin:20px 0 10px;font-weight:700}button,select{font:inherit;font-weight:800;border:1px solid #605871;border-radius:11px;padding:11px 14px;background:#2b2441;color:inherit}button{cursor:pointer}button:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:2px}button:disabled{opacity:.47;cursor:default}.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}#vr{background:#a0f5cc;color:#132c2a;border-color:transparent}#hud{position:fixed;inset:12px 14px auto;display:flex;justify-content:center;gap:9px;pointer-events:none;font-weight:800}#hud span,#hud button{background:#20192fed;border:1px solid #575168;border-radius:9px;padding:7px 10px}#hud button{pointer-events:auto}#pads{position:fixed;inset:auto 0 0;display:grid;grid-template-columns:repeat(4,1fr);gap:7px;padding:10px;max-width:700px;margin:auto}#pads button{background:#211c35e8;touch-action:manipulation}#pads small{display:block;color:#ded8ec}#message{font-weight:700;color:#ffd070}#status{font-size:14px;min-height:2lh} [hidden]{display:none!important}
+*{box-sizing:border-box}body{margin:0}canvas{width:100%;height:100%;display:block}#ui{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none;padding:16px}#panel{pointer-events:auto;width:min(470px,100%);padding:clamp(20px,5vw,40px);border:1px solid #575168;border-radius:24px;background:#171426ee;box-shadow:0 25px 100px #0a0611a0}
+h1{font-weight:950;font-size:clamp(42px,10vw,72px);line-height:.86;letter-spacing:-.085em;margin:9px 0 20px}h1 span{color:#ffd070}p{line-height:1.5;margin:10px 0;color:#ddd6e6}.tag{font-size:14px;letter-spacing:.12em;color:#98f5cd;font-weight:800}label{display:flex;align-items:center;justify-content:space-between;margin:20px 0 10px;font-weight:700}button,select{font:inherit;font-weight:800;border:1px solid #605871;border-radius:11px;padding:11px 14px;background:#2b2441;color:inherit}button{cursor:pointer}button:focus-visible,select:focus-visible{outline:3px solid #fff;outline-offset:2px}button:disabled{opacity:.47;cursor:default}.actions{display:grid;gap:8px}#flat{background:#a0f5cc;color:#132c2a;border-color:transparent;font-size:24px;padding:18px}#vr{background:#a0f5cc;color:#132c2a;border-color:transparent}#hud{position:fixed;inset:12px 14px auto;display:flex;justify-content:center;gap:9px;pointer-events:none;font-weight:800}#hud span,#hud button{background:#20192fed;border:1px solid #575168;border-radius:9px;padding:7px 10px}#hud button{pointer-events:auto}#pads{position:fixed;inset:auto 0 0;display:grid;grid-template-columns:repeat(4,1fr);gap:7px;padding:10px;max-width:700px;margin:auto}#pads button{background:#211c35e8;touch-action:manipulation}#pads small{display:block;color:#ded8ec}#message{font-weight:700;color:#ffd070}#status{font-size:14px;min-height:2lh} [hidden]{display:none!important}
+/* iPad: no page scroll, zoom, text selection or long-press menus; the VR button has no use here */
+html,body{position:fixed;inset:0;width:100%;touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+button,a,summary{touch-action:manipulation}.card{touch-action:pan-y;max-height:calc(100dvh - 32px);overflow:auto;-webkit-overflow-scrolling:touch}
+#enterVR,#help,#hud,#pad,#pads{display:none!important}#xrMsg:empty{display:none}
+#toast{top:calc(16px + env(safe-area-inset-top))!important}
 </style>
 </head>
 <body>
 <canvas id="scene" aria-label="3D kitchen and incoming food"></canvas>
 <div id="hud" hidden><span id="score"></span><span id="combo"></span><span id="time"></span><button id="quit">End round</button></div>
 <div id="pads" hidden></div>
-<div id="ui"><main id="panel">
+<div id="ui"><main id="panel" class="card">
 <div class="tag">RHYTHM KITCHEN</div>
-<h1>Chop Shop <span>VR</span></h1>
-<p>Swing through flying food as it crosses the glowing line. Chain clean chops to build your combo.</p>
+<h1>Chop <span>Shop</span></h1>
+<p>Swipe or tap the food as it crosses the glowing line. Chain clean chops to build your combo.</p>
 <label>Difficulty <select id="difficulty"><option value="prep">Prep · 96 BPM</option><option value="rush">Dinner Rush · 124 BPM</option></select></label>
-<div class="actions"><button id="vr" disabled>Enter VR</button><button id="flat">Play on screen</button></div>
-<p id="status" role="status">Checking for a VR headset…</p><p id="message" role="status" hidden></p>
+<div class="actions"><button id="vr" disabled hidden>Enter VR</button><button id="flat">Play</button></div>
+<p id="status" role="status"></p><p id="message" role="status" hidden></p>
 </main></div>
+<script src="touch.js"></script>
 <script>
 'use strict';
 const byId = id => document.getElementById(id);
@@ -240,7 +248,7 @@ function drawFallback(t,w,h){
 }
 function screenFrame(timestamp){
   if(session) return;
-  const scale=Math.min(devicePixelRatio,2);
+  const scale=IPad.ratio();
   const w=Math.max(1,Math.round(canvas.clientWidth*scale)), h=Math.max(1,Math.round(canvas.clientHeight*scale));
   if(canvas.width!==w || canvas.height!==h) { canvas.width=w; canvas.height=h; }
   const aspect=w/h, focal=1.30*Math.min(1,aspect/1.15), near=.04,far=35;
@@ -252,6 +260,7 @@ function screenFrame(timestamp){
     clear(null);
     draw(projection,screenView,0,0,w,h);
   } else drawFallback(t,w,h);
+  pad.frame(timestamp);
   flatFrame=requestAnimationFrame(screenFrame);
 }
 
@@ -460,13 +469,34 @@ async function initialize(){
   }
   if(gl) setupGraphics();
   flatFrame=requestAnimationFrame(screenFrame);
-  status.textContent='On screen, press D, F, J or K, or tap a lane when food reaches the line.';
+  status.textContent='Tap a lane, or swipe across several, when food reaches the glowing line.';
   if(!gl || !isSecureContext || !navigator.xr) return;
   if(await navigator.xr.isSessionSupported('immersive-vr').catch(()=>false)){
     vrButton.disabled=false;
     status.textContent='In VR, swing either controller through the food. On screen, use D, F, J and K.';
   }
 }
+// ---- iPad: tap a lane or swipe across the food; the whole height of a lane counts
+IPad.audio.watch(()=>audio);IPad.guard(canvas);
+const laneX=lane=>projection?(1+lanes[lane]*projection[0]/(-hitZ+.96))/2*canvas.clientWidth:0;
+const laneAt=x=>lanes.reduce((best,_,lane)=>Math.abs(laneX(lane)-x)<Math.abs(laneX(best)-x)?lane:best,0);
+const flash=[0,0,0,0], waiting=()=>!!(round && audio && audio.state!=='running');
+function touchLane(lane){flash[lane]=performance.now()+130;flatChop(lane);}
+const laneButton=lane=>({id:'lane'+lane,at:L=>{const step=(laneX(1)-laneX(0))/L.u;return ['bl',(laneX(lane)-L.l)/L.u,Math.max(70,step*.5+14),Math.min(82,step*.44)];},color:lane<2?'#8cf5c5':'#ffd070',icon:'sword',
+  lit:()=>flash[lane]>performance.now(),press:f=>{f.lane=lane;touchLane(lane);},drag:(dx,dy,f)=>slide(f)});
+function slide(f){const lane=laneAt(f.x);if(lane!==f.lane){f.lane=lane;touchLane(lane);}}
+const pad=IPad.controls(canvas,{accent:'#a0f5cc',trail:true,active:()=>!!round && !session,
+  controls:[0,1,2,3].map(laneButton).concat({id:'stop',at:['tr',48,48,32],icon:'stop',color:'#ff9f9f',release:cancel=>{if(!cancel) finish();}}),
+  start:f=>{if(waiting()) return;f.lane=laneAt(f.x);touchLane(f.lane);},
+  move:f=>slide(f),
+  infoKey:()=>round?round.score+'|'+round.combo+'|'+Math.ceil(round.end-(audio.currentTime-round.start))+waiting():'',
+  info:(c,L,kit)=>{if(!round) return;const u=L.u,y=L.t+18*u;let x=L.l+18*u;
+    x+=kit.pill(c,'Score '+round.score,x,y,22*u)+10*u;x+=kit.pill(c,'Combo ×'+round.combo,x,y,22*u,{col:'#a0f5cc'})+10*u;
+    kit.pill(c,Math.max(0,Math.ceil(round.end-(audio.currentTime-round.start)))+' s',x,y,22*u,{col:'#ffd070'});
+    if(waiting()) kit.pill(c,'Tap to carry on',L.w/2,L.h*.4,34*u,{align:'center',fill:'rgba(18,22,34,.92)'});},
+  hints:[{text:['Tap a lane or swipe through the food','when it reaches the glowing line'],at:L=>['tc',0,L.portrait?200:110,0]}]});
+// the beat runs on the sound clock, so leaving the app pauses the round until the next tap
+document.addEventListener('visibilitychange',()=>{if(document.hidden && round && audio) audio.suspend();});
 initialize().catch(()=>{status.textContent='The 3D kitchen could not load.';flatButton.disabled=true;});
 </script>
 </body>
