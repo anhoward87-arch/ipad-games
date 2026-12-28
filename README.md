@@ -48,8 +48,6 @@ stop and ask which to keep. `index.html` and `README.md` differ on purpose, so k
 
 - Settings that only concern controllers or headset comfort are left out.
 - Sword Trial: the practice dummy can be reached on screen, and the shield is held lower while blocking so you can see past it.
-- Twill: a hairline gap between a floor and a lift in The Great Clockworks could stop you at 60 frames a second, so walking now
-  steps over cracks up to 8 cm. The headset version still has the gap.
 
 ## Testing so far
 
