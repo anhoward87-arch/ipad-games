@@ -8,12 +8,13 @@ that repository; nothing here changes them.
 | `index.html` | Launcher | Tap a picture |
 | `twill.html` | Twill and the Tumbledown Town | Left thumb walks, drag to look, a button for each mitten, Paw buttons appear beside a creature |
 | `australind.html` | Australind Adventures | Left thumb walks, drag to look, tap a creature to pat it, buttons for snacks and the ball |
+| `australind-adventures/` | Australind Adventures: Around Town | Arrow pad and action buttons; a different game from `australind.html` |
 | `race.html` | Coastline Circuit | Thumb steering wheel, Go, Brake, Power, optional Auto go, driver's seat or outside view |
 | `duel.html` | Sword Trial | Swipe to swing, hold Block, dodge buttons, tap the menu board |
 | `chop-shop.html` | Chop Shop | Tap a lane or swipe through the food |
 | `touch.js` | Shared touch layer | On-screen controls, sound wake-up, page zoom and scroll blocking, automatic picture sharpness |
 
-All five work in landscape and portrait, and a keyboard still works if one is attached. Characters, art and music are original.
+The five games from the headset set work in landscape and portrait, and a keyboard still works if one is attached. Characters, art and music are original.
 
 ## Running it
 
@@ -23,6 +24,13 @@ The mouse works as one finger.
 
 On the iPad, Share > Add to Home Screen gives a full-screen icon without Safari's bars. A game keeps its progress separately
 in Safari and in the Home Screen version.
+
+## Australind Adventures: Around Town
+
+`australind-adventures/index.html` was copied from [australind-adventures](https://github.com/anhoward87-arch/australind-adventures)
+at commit 27fb3b1. The only change is a "Back to games" button in its activity phone. It is one file, doesn't use `touch.js`, and
+has no headset version. Its earlier history stays in the old repository. Saved progress uses the `australind-estuary-sprites`,
+`australind-outfit` and `australind-graphics` keys, which no other game here uses.
 
 ## Carrying a fix between the two repositories
 
